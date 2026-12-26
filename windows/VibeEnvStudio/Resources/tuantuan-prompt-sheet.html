@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>团团笔记 · 提示词练习单</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 64px;
+    background: #ffffff;
+    color: #1f2328;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  main {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 26px;
+    margin: 0 0 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #d8dee4;
+  }
+  h2 {
+    font-size: 20px;
+    margin: 30px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #eaeef2;
+  }
+  h3 {
+    font-size: 16.5px;
+    margin: 22px 0 8px;
+  }
+  p { margin: 10px 0; }
+  hr {
+    border: 0;
+    border-top: 1px solid #d8dee4;
+    margin: 24px 0;
+  }
+  a { color: #0969da; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
+    font-size: 0.9em;
+    background: #f3f4f6;
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+  .code-box {
+    position: relative;
+    margin: 12px 0;
+    background: #f6f8fa;
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+  }
+  .code-box pre {
+    margin: 0;
+    padding: 14px 68px 14px 16px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #1f2328;
+  }
+  .code-box pre code {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+    font-family: inherit;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    border: 1px solid #d0d7de;
+    background: #ffffff;
+    color: #24292f;
+    font-size: 12.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: #eef1f5; }
+  .copy-btn.copied {
+    border-color: #1a7f37;
+    color: #1a7f37;
+    background: #dafbe1;
+  }
+  ul { padding-left: 22px; margin: 10px 0; }
+  li { margin: 6px 0; }
+  li.task { list-style: none; margin-left: -20px; }
+  li.task input { margin-right: 6px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid #d0d7de;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  th { background: #f6f8fa; }
+</style>
+</head>
+<body>
+<main>
+<h1>团团笔记 · 提示词</h1>
+<h2>一、基础版</h2>
+<h3>01. 完整前端界面与交互原型</h3>
+<div class="code-box"><button class="copy-btn" data-target="box-1" onclick="copyBox(this)">复制</button><pre><code id="box-1">我想从零做一个个人学习随手记工具，叫「团团笔记」。请先做成一个双击就能打开的单文件网页，使用目录里的图标和吉祥物插画，页面上的图标和图片禁止鼠标拖拽。先内置 6 条涵盖待办、摘录、复盘的示例数据，一次完成全部页面与本地交互：
+1. 三栏桌面布局：左侧轻导航栏支持收起和展开，含品牌头、「全部记录 / 待办 / 摘录 / 复盘 / 数据统计 / 系统设置」导航及数量徽标、底部浅色/深色切换、导出手账按钮和总完成进度条；中间主工作区顶部栏固定不随滚动，含标题、快捷键聚焦搜索框和「+ 新建记录」主按钮；右侧「团团搭子」对话栏支持收起和展开。整体采用暖纸森绿配色，支持浅色与深色模式。
+2. 记录列表与三类卡片：顶部有状态筛选「全部 / 进行中 / 已完成」、一键展开或收起全部解析和总条数；待办卡片左侧勾选完成、右上角显示时间标签（过期标红）和高优先标识；摘录卡片左侧竖线强调、含英文时提供朗读图标；复盘卡片解析默认折叠并支持清晰排版，点「看解析 / 收起解析」展开折叠、展开区内点「已掌握」归档；每张卡片底部显示分类、时间、标签和「问团团 / 编辑 / 删除」按钮，删除前二次确认。
+3. 新建与编辑弹窗：支持选择分类、标题、详情（空白标题给中文提示）、截止或计划时间（含「今天 / 明天 / 本周五 / 清除」快选）、多标签（可搜索）、待办优先级（低 / 普通 / 高），左下角放「团团拆条」按钮。
+4. 数据统计页与系统设置页：统计页展示环形完成率、连续活跃天数、近 28 天活跃天数、核心数字条、近 7 天新增柱状图、近 28 天 4 级色阶活跃热力图、三类推进进度条和最近已完成列表；设置页提供国内主流大模型服务商下拉选择（深度求索、通义千问、硅基流动、智谱、月之暗面、豆包、稀宇科技、自定义，选预设自动配好地址，仅自定义需手填）、密钥输入与清除按钮、获取模型、测试连接、保存设置及导出数据备份；点「导出手账」下载整理好的文档。
+5. 右侧对话栏：顶部显示团团头像与状态，欢迎语简洁不带写死的推荐问题，点卡片「问团团」带入输入框，回复气泡支持清晰排版、纯图标复制和朗读按钮以及一键存入卡片按钮。
+先给方案再动手。</code></pre></div>
+<h3>02. 本地后端与数据库永久保存</h3>
+<div class="code-box"><button class="copy-btn" data-target="box-2" onclick="copyBox(this)">复制</button><pre><code id="box-2">请补齐本地后端服务和本地数据库，把已有前端页面全部接通真实存储：
+1. 首次启动写入 6 条演示记录，接通记录的新增、编辑、勾选完成、删除、按分类/状态/关键词与标签筛选及实时计数，完整保存截止时间、优先级与标签。
+2. 数据统计页读取数据库真实统计结果；系统设置页配置保存到本地并对密钥脱敏，接通获取模型、测试连接（直测当前表单）、保存设置和导出全部数据备份。
+3. 所有提交与请求期间锁定按钮防连点；服务断开或报错时弹出中文提示，绝不清空弹窗和对话输入框中的草稿。
+自动安装缺失依赖并启动本地服务。先给方案再动手。</code></pre></div>
+<h3>03. 「团团搭子」AI 对话与智能拆条</h3>
+<div class="code-box"><button class="copy-btn" data-target="box-3" onclick="copyBox(this)">复制</button><pre><code id="box-3">请接通右侧「团团搭子」和新建弹窗里的「团团拆条」：
+1. 聊天历史持久保存到本地数据库，支持查看历史和清空对话；未填密钥时自动运行本地演示模式；提问时自动附带左侧未完成记录（含时间、优先级、标签）及最近几轮对话，但日常打招呼只简短回应，不主动列出待办清单。
+2. 点新建弹窗「团团拆条」，粘贴长文本或零散记录后自动拆成 1–5 条带分类、标题、详情和时间的草稿，弹窗内支持预览、勾选和删改，点「全部存入」批量写入数据库并刷新列表，演示模式下用本地规则跑通。
+先给方案再改。</code></pre></div>
+<hr />
+<h2>二、进阶版</h2>
+<h3>01. 模块化工程 + 液态玻璃 + 多主题与对话栏调宽</h3>
+<div class="code-box"><button class="copy-btn" data-target="box-4" onclick="copyBox(this)">复制</button><pre><code id="box-4">请把单文件网页重构为组件化前端工程，并按项目里的液态玻璃设计规范升级外观：
+1. 拆分左侧导航、记录列表、新建弹窗、数据统计、系统设置、右侧对话栏以及全站复用按钮、弹窗、顶栏和排版渲染器，构建后仍由本地后端托管，保持已有功能不变。
+2. 设置页新增「外观与配色」卡片，支持三套主题配色（暖纸森绿 / 海盐晴蓝 / 暮光琥珀，浅深色均协调）、浅色/深色切换、液态玻璃与纯净实底两种材质切换，不要鼠标跟随光晕。
+3. 右侧对话栏左边缘增加可拖拽调宽边条，记住上次宽度、双击恢复默认，左右两栏同时收起时布局保持舒展。
+先给方案再动手。</code></pre></div>
+<h3>02. 流式对话 + 识图自动入库 + 自然人声 + 多会话长期记忆</h3>
+<div class="code-box"><button class="copy-btn" data-target="box-5" onclick="copyBox(this)">复制</button><pre><code id="box-5">请升级右侧「团团搭子」智能体能力：
+1. 回复升级为实时流式输出；每轮结束后结合对话动态生成 2–3 条追问建议并持久保存，切换历史会话回来依然保留。
+2. 接入 5 款自然中文神经人声朗读，设置页支持试听与切换，对话气泡和摘录卡片点朗读直接播放自然语音。
+3. 输入框顶部内嵌附件和引用预览条，支持粘贴截图和拖入图片/文档（粘贴图片直接作为图片附件，不把文件名贴成文字，图片随历史保存并显示缩略图）；底部工具栏配齐 `+` 引用菜单（选左侧记录或知识库文档带入提问）、语音转文字、选择附件、清空对话和字数统计。
+4. 支持一句话自动入库：发题截图或文字并要求「加入错题集 / 记成待办 / 存成摘录」时，讲解完自动提取完整原题作为标题、整理干净排版作为解析，真实写入左侧列表并刷新，界面不露出任何内部标记。
+5. 顶部栏支持多会话历史查看、切换、删除和新建；实现滑动窗口自动压缩摘要与跨会话长期记忆，设置页提供窗口轮数、跨会话开关以及查看和清空长期记忆。
+先给方案再改。</code></pre></div>
+<h3>03. 本地个人知识库（关键词 + 语义双轨检索）</h3>
+<div class="code-box"><button class="copy-btn" data-target="box-6" onclick="copyBox(this)">复制</button><pre><code id="box-6">请新增「个人知识库」页面（中间主工作区展示，左侧导航带文档计数）：
+1. 弹窗支持拖拽/选择本地文档（文本、表格、文档、电子书等常见格式）或粘贴文字两种导入方式，自动切片并建立关键词与语义双轨索引；首次启动预置 2 篇示例文档，离线启动自动降级不报错；页面支持文档列表、一键「引用提问」带入对话框、删除文档、双轨召回测试（显示命中方式与相关度）和重建索引。
+2. 语义向量统一对接硅基流动免费嵌入服务，设置页增加嵌入配置卡片（密钥填写与清除、测试连通、拉取模型、重建索引及检索模式、返回条数和严格度调节）；未填密钥时不伪造假向量，弹窗提示并降级为关键词检索；设置防误召回门槛，问日程或发图片解题时不胡乱引用无关文档。
+3. 对话命中知识库时，在搭子回复底部展示「参考来源」标签并持久保存；数据统计页同步显示知识库文档、切片和记忆数量。
+先给方案再改。</code></pre></div>
+<h3>04. 独立桌面客户端打包</h3>
+<div class="code-box"><button class="copy-btn" data-target="box-7" onclick="copyBox(this)">复制</button><pre><code id="box-7">请把应用包装为可双击安装的独立桌面软件：
+1. 启动时自动在后台拉起本地服务，就绪后展示界面，隐藏默认菜单栏，适配苹果电脑顶部窗口按钮与拖拽区，退出时自动清理后台进程。
+2. 提供一键本地启动方式，支持桌面端启动、清理旧进程重启和仅浏览器打开三种模式。
+3. 配好苹果电脑与 Windows 一键打包配置，打包时自动排除个人数据库、密钥配置和本地索引。
+先给方案再改。</code></pre></div>
+</main>
+<script>
+function copyBox(btn) {
+  const el = document.getElementById(btn.dataset.target);
+  if (!el) return;
+  const text = el.textContent;
+  const ok = () => {
+    btn.textContent = "已复制";
+    btn.classList.add("copied");
+    setTimeout(() => { btn.textContent = "复制"; btn.classList.remove("copied"); }, 1400);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(ok).catch(() => fallback(text, ok));
+  } else {
+    fallback(text, ok);
+  }
+}
+function fallback(text, cb) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  cb();
+}
+</script>
+</body>
+</html>

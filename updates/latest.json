@@ -1,0 +1,23 @@
+{
+  "appVersion": "1.0.0",
+  "resourcesVersion": "2026.12.26",
+  "publishedAt": "2026-12-26T15:30:00+08:00",
+  "notes": "VibeEnv v1.0.0：全机 Python / Node.js 多版本管理、Trae CN + DBCode 一键安装、团团笔记 2 天课程包与国内镜像管理。",
+  "macos": {
+    "fileName": "VibeEnv-macOS.zip",
+    "sha256": "",
+    "urls": []
+  },
+  "windows": {
+    "fileName": "VibeEnv-win.exe",
+    "sha256": "",
+    "urls": []
+  },
+  "resources": {
+    "defaults": { "fileName": "defaults.json", "sha256": "", "urls": [] },
+    "starter": { "fileName": "tuantuan-starter.zip", "sha256": "", "urls": [] },
+    "completeMac": { "fileName": "tuantuan-complete.zip", "sha256": "", "urls": [] },
+    "completeWin": { "fileName": "tuantuan-complete.enc", "sha256": "", "urls": [] },
+    "promptSheet": { "fileName": "tuantuan-prompt-sheet.html", "sha256": "", "urls": [] }
+  }
+}

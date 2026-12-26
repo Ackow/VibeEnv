@@ -1,0 +1,308 @@
+name: Release VibeEnv (GitHub + Gitee)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "发布版本号（例如 1.1.0，不带 v）"
+        required: true
+        default: "1.0.0"
+      notes:
+        description: "更新说明"
+        required: false
+        default: "常规功能更新与体验优化"
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      res_version: ${{ steps.meta.outputs.res_version }}
+      notes: ${{ steps.meta.outputs.notes }}
+    steps:
+      - name: Resolve release metadata
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            VER="${{ github.event.inputs.version }}"
+            TAG="v${VER#v}"
+            NOTES="${{ github.event.inputs.notes }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VER="${TAG#v}"
+            NOTES="VibeEnv ${TAG} 正式发布"
+          fi
+          RES_VER="$(date -u +%Y.%m.%d.%H%M)"
+          echo "version=${VER#v}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "res_version=${RES_VER}" >> "$GITHUB_OUTPUT"
+          echo "notes=${NOTES}" >> "$GITHUB_OUTPUT"
+
+  build-macos:
+    needs: prepare
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inject version and update repos into defaults.json
+        env:
+          APP_VER: ${{ needs.prepare.outputs.version }}
+          RES_VER: ${{ needs.prepare.outputs.res_version }}
+          GH_REPO: ${{ github.repository }}
+          GITEE_REPO: ${{ secrets.GITEE_REPO }}
+        run: |
+          python3 - << 'PY'
+          import json, os, pathlib
+          p = pathlib.Path("shared/config/defaults.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          gh = os.environ["GH_REPO"]
+          ge = os.environ.get("GITEE_REPO", "").strip() or gh
+          data["appName"] = "VibeEnv"
+          data["appVersion"] = os.environ["APP_VER"]
+          data["resourcesVersion"] = os.environ["RES_VER"]
+          data["update"] = {
+              "githubRepo": gh,
+              "giteeRepo": ge,
+              "giteeReleasesUrl": f"https://gitee.com/{ge}/releases",
+              "githubReleasesUrl": f"https://github.com/{gh}/releases",
+              "manifestUrls": [
+                  f"https://gitee.com/{ge}/raw/main/updates/latest.json",
+                  f"https://cdn.jsdmirror.com/gh/{gh}@main/updates/latest.json",
+                  f"https://raw.githubusercontent.com/{gh}/main/updates/latest.json",
+              ],
+              "githubProxyPrefixes": [
+                  "https://gh-proxy.com/",
+                  "https://ghfast.top/",
+              ],
+          }
+          out = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+          p.write_text(out, encoding="utf-8")
+          pathlib.Path("macos/Sources/VibeEnvStudio/Resources/defaults.json").write_text(out, encoding="utf-8")
+          PY
+
+      - name: Build macOS Universal VibeEnv.app
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          chmod +x macos/scripts/build-app.sh
+          # CI 环境直接使用仓库已同步好的 shared/resources，跳过本地外部课程目录依赖
+          sed -i '' '/pack-course.sh/d' macos/scripts/build-app.sh
+          ./macos/scripts/build-app.sh --universal
+          mkdir -p release-artifacts
+          (cd dist && ditto -c -k --sequesterRsrc --keepParent VibeEnv.app ../release-artifacts/VibeEnv-macOS.zip)
+          cp shared/config/defaults.json release-artifacts/
+          cp shared/resources/tuantuan-starter.zip release-artifacts/
+          cp shared/resources/tuantuan-complete.zip release-artifacts/
+          cp shared/resources/tuantuan-complete.enc release-artifacts/
+          cp shared/resources/tuantuan-prompt-sheet.html release-artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-and-resources
+          path: release-artifacts/*
+
+  build-windows:
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inject version and update repos into defaults.json
+        shell: pwsh
+        env:
+          APP_VER: ${{ needs.prepare.outputs.version }}
+          RES_VER: ${{ needs.prepare.outputs.res_version }}
+          GH_REPO: ${{ github.repository }}
+          GITEE_REPO: ${{ secrets.GITEE_REPO }}
+        run: |
+          python -c @"
+          import json, os, pathlib
+          p = pathlib.Path('windows/VibeEnvStudio/Resources/defaults.json')
+          data = json.loads(p.read_text(encoding='utf-8'))
+          gh = os.environ['GH_REPO']
+          ge = os.environ.get('GITEE_REPO', '').strip() or gh
+          data['appName'] = 'VibeEnv'
+          data['appVersion'] = os.environ['APP_VER']
+          data['resourcesVersion'] = os.environ['RES_VER']
+          data['update'] = {
+              'githubRepo': gh,
+              'giteeRepo': ge,
+              'giteeReleasesUrl': f'https://gitee.com/{ge}/releases',
+              'githubReleasesUrl': f'https://github.com/{gh}/releases',
+              'manifestUrls': [
+                  f'https://gitee.com/{ge}/raw/main/updates/latest.json',
+                  f'https://cdn.jsdmirror.com/gh/{gh}@main/updates/latest.json',
+                  f'https://raw.githubusercontent.com/{gh}/main/updates/latest.json',
+              ],
+              'githubProxyPrefixes': [
+                  'https://gh-proxy.com/',
+                  'https://ghfast.top/',
+              ],
+          }
+          p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          "@
+
+      - name: Build Windows VibeEnv-win.exe
+        shell: pwsh
+        env:
+          APP_VER: ${{ needs.prepare.outputs.version }}
+        run: |
+          dotnet build windows/VibeEnvStudio/VibeEnvStudio.csproj -c Release -p:Version=$env:APP_VER
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          Copy-Item windows/VibeEnvStudio/bin/Release/net48/VibeEnv.exe release-artifacts/VibeEnv-win.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-bin
+          path: release-artifacts/VibeEnv-win.exe
+
+  publish:
+    needs: [prepare, build-macos, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-and-resources
+          path: release-artifacts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-bin
+          path: release-artifacts
+
+      - name: Generate updates/latest.json with SHA-256
+        env:
+          APP_VER: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          RES_VER: ${{ needs.prepare.outputs.res_version }}
+          NOTES: ${{ needs.prepare.outputs.notes }}
+          GH_REPO: ${{ github.repository }}
+          GITEE_REPO: ${{ secrets.GITEE_REPO }}
+        run: |
+          python3 - << 'PY'
+          import datetime, hashlib, json, os, pathlib
+
+          art_dir = pathlib.Path("release-artifacts")
+          gh = os.environ["GH_REPO"]
+          ge = os.environ.get("GITEE_REPO", "").strip()
+          tag = os.environ["TAG"]
+
+          def sha256_of(fname: str) -> str:
+              h = hashlib.sha256()
+              h.update((art_dir / fname).read_bytes())
+              return h.hexdigest()
+
+          def asset_entry(fname: str) -> dict:
+              urls = []
+              if ge:
+                  urls.append(f"https://gitee.com/{ge}/releases/download/{tag}/{fname}")
+              urls.append(f"https://github.com/{gh}/releases/download/{tag}/{fname}")
+              return {"fileName": fname, "sha256": sha256_of(fname), "urls": urls}
+
+          manifest = {
+              "appVersion": os.environ["APP_VER"],
+              "resourcesVersion": os.environ["RES_VER"],
+              "publishedAt": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec="seconds"),
+              "notes": os.environ["NOTES"],
+              "macos": asset_entry("VibeEnv-macOS.zip"),
+              "windows": asset_entry("VibeEnv-win.exe"),
+              "resources": {
+                  "defaults": asset_entry("defaults.json"),
+                  "starter": asset_entry("tuantuan-starter.zip"),
+                  "completeMac": asset_entry("tuantuan-complete.zip"),
+                  "completeWin": asset_entry("tuantuan-complete.enc"),
+                  "promptSheet": asset_entry("tuantuan-prompt-sheet.html"),
+              },
+          }
+          pathlib.Path("updates").mkdir(exist_ok=True)
+          pathlib.Path("updates/latest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Commit updates/latest.json back to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout main || git checkout -b main
+          git add updates/latest.json
+          git diff --cached --quiet || git commit -m "chore(release): update manifest for ${{ needs.prepare.outputs.tag }}"
+          git push origin main
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: VibeEnv ${{ needs.prepare.outputs.tag }}
+          body: ${{ needs.prepare.outputs.notes }}
+          files: |
+            release-artifacts/VibeEnv-macOS.zip
+            release-artifacts/VibeEnv-win.exe
+            release-artifacts/defaults.json
+            release-artifacts/tuantuan-starter.zip
+            release-artifacts/tuantuan-complete.zip
+            release-artifacts/tuantuan-complete.enc
+            release-artifacts/tuantuan-prompt-sheet.html
+
+      - name: Sync repo and publish Gitee Release
+        if: ${{ secrets.GITEE_TOKEN != '' && secrets.GITEE_REPO != '' }}
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_REPO: ${{ secrets.GITEE_REPO }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          NOTES: ${{ needs.prepare.outputs.notes }}
+        run: |
+          # 1. 推送代码与标签到 Gitee（国内客户端读取 latest.json 与 Release 的主阵地）
+          git push --force "https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git" main:main
+          git push --force "https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git" "refs/tags/${TAG}:refs/tags/${TAG}" || true
+
+          # 2. 通过 Gitee OpenAPI 创建或获取 Release 并上传全部附件
+          python3 - << 'PY'
+          import json, os, pathlib, urllib.request, urllib.parse, subprocess
+
+          token = os.environ["GITEE_TOKEN"]
+          repo = os.environ["GITEE_REPO"]
+          tag = os.environ["TAG"]
+          notes = os.environ["NOTES"]
+          owner, name = repo.split("/", 1)
+          api_base = f"https://gitee.com/api/v5/repos/{owner}/{name}/releases"
+
+          # 创建 Release（若已存在则查询其 ID）
+          payload = urllib.parse.urlencode({
+              "access_token": token,
+              "tag_name": tag,
+              "name": f"VibeEnv {tag}",
+              "body": notes,
+              "target_commitish": "main",
+          }).encode()
+
+          release_id = None
+          try:
+              req = urllib.request.Request(api_base, data=payload, method="POST")
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  release_id = json.loads(resp.read().decode())["id"]
+          except Exception:
+              url = f"{api_base}/tags/{urllib.parse.quote(tag)}?access_token={urllib.parse.quote(token)}"
+              with urllib.request.urlopen(url, timeout=20) as resp:
+                  release_id = json.loads(resp.read().decode())["id"]
+
+          attach_api = f"{api_base}/{release_id}/attach_files"
+          for f in sorted(pathlib.Path("release-artifacts").iterdir()):
+              if not f.is_file():
+                  continue
+              print(f"Uploading {f.name} to Gitee Release #{release_id}...")
+              subprocess.run([
+                  "curl", "-fsS", "-X", "POST", attach_api,
+                  "-F", f"access_token={token}",
+                  "-F", f"file=@{f}"
+              ], check=True)
+          PY
