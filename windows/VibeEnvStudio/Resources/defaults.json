@@ -8,11 +8,11 @@
   "recommendedNode": "v22.14.0",
   "update": {
     "githubRepo": "Ackow/VibeEnv",
-    "giteeRepo": "Ackow/VibeEnv",
-    "giteeReleasesUrl": "https://gitee.com/Ackow/VibeEnv/releases",
+    "giteeRepo": "ackow/vibe-env",
+    "giteeReleasesUrl": "https://gitee.com/ackow/vibe-env/releases",
     "githubReleasesUrl": "https://github.com/Ackow/VibeEnv/releases",
     "manifestUrls": [
-      "https://gitee.com/Ackow/VibeEnv/raw/main/updates/latest.json",
+      "https://gitee.com/ackow/vibe-env/raw/main/updates/latest.json",
       "https://cdn.jsdmirror.com/gh/Ackow/VibeEnv@main/updates/latest.json",
       "https://raw.githubusercontent.com/Ackow/VibeEnv/main/updates/latest.json"
     ],
