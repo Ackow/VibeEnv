@@ -1,63 +1,63 @@
 {
-  "appVersion": "1.0.0",
-  "resourcesVersion": "2026.12.26.0921",
-  "publishedAt": "2026-12-26T17:23:16+08:00",
-  "notes": "VibeEnv v1.0.0 正式发布",
+  "appVersion": "1.0.1",
+  "resourcesVersion": "2026.12.26.0932",
+  "publishedAt": "2026-12-26T17:34:18+08:00",
+  "notes": "VibeEnv v1.0.1 正式发布",
   "macos": {
     "fileName": "VibeEnv-macOS.zip",
-    "sha256": "b5ec3d14542a91eaa3e0a86b19c3f3afa5cdae93dd8589aac37f57a6ca8a1ef1",
+    "sha256": "367a0cb810dc4238327d607b2df612f336d89f18086b64823e6d1cefccba8a84",
     "urls": [
-      "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/VibeEnv-macOS.zip",
-      "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/VibeEnv-macOS.zip"
+      "https://gitee.com/ackow/vibe-env/releases/download/v1.0.1/VibeEnv-macOS.zip",
+      "https://github.com/Ackow/VibeEnv/releases/download/v1.0.1/VibeEnv-macOS.zip"
     ]
   },
   "windows": {
     "fileName": "VibeEnv-win.exe",
-    "sha256": "10681210742209766218e10adc880f3c7c040cbdf0cae86bdd22dc621810fdc4",
+    "sha256": "3d721b49a587f0ab326dd6017af09d99f15b0330ba09794b6a1eb94c7dec60b4",
     "urls": [
-      "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/VibeEnv-win.exe",
-      "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/VibeEnv-win.exe"
+      "https://gitee.com/ackow/vibe-env/releases/download/v1.0.1/VibeEnv-win.exe",
+      "https://github.com/Ackow/VibeEnv/releases/download/v1.0.1/VibeEnv-win.exe"
     ]
   },
   "resources": {
     "defaults": {
       "fileName": "defaults.json",
-      "sha256": "975d52e50a44c34e0095e6d5c8c6be4a7e24704fcd95e6d4c44523c8c4f1a791",
+      "sha256": "a4db7cc2671dba65a8911a3e385b55ef5831f9fb9094c531c48a2924c016cfec",
       "urls": [
-        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/defaults.json",
-        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/defaults.json"
+        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.1/defaults.json",
+        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.1/defaults.json"
       ]
     },
     "starter": {
       "fileName": "tuantuan-starter.zip",
       "sha256": "211f06385c90b9327a5fbc9d908ab6bcd30fb1e2991bc7625696cc6985057cf7",
       "urls": [
-        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/tuantuan-starter.zip",
-        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/tuantuan-starter.zip"
+        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.1/tuantuan-starter.zip",
+        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.1/tuantuan-starter.zip"
       ]
     },
     "completeMac": {
       "fileName": "tuantuan-complete.zip",
       "sha256": "86d65718a3b3bca052c222b3644dabc05d5a8233d0d38321efefb69b8685c05e",
       "urls": [
-        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/tuantuan-complete.zip",
-        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/tuantuan-complete.zip"
+        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.1/tuantuan-complete.zip",
+        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.1/tuantuan-complete.zip"
       ]
     },
     "completeWin": {
       "fileName": "tuantuan-complete.enc",
       "sha256": "dcb399921617841b88adc77888da61be5f8280341cb755378173db9492e71a07",
       "urls": [
-        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/tuantuan-complete.enc",
-        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/tuantuan-complete.enc"
+        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.1/tuantuan-complete.enc",
+        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.1/tuantuan-complete.enc"
       ]
     },
     "promptSheet": {
       "fileName": "tuantuan-prompt-sheet.html",
       "sha256": "9779d7d99d04072ae002875a824193f951f16bbeff5f14424acb48961412fa70",
       "urls": [
-        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/tuantuan-prompt-sheet.html",
-        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/tuantuan-prompt-sheet.html"
+        "https://gitee.com/ackow/vibe-env/releases/download/v1.0.1/tuantuan-prompt-sheet.html",
+        "https://github.com/Ackow/VibeEnv/releases/download/v1.0.1/tuantuan-prompt-sheet.html"
       ]
     }
   }
