@@ -134,6 +134,7 @@ namespace VibeEnvStudio
             RenderAllViews();
             try
             {
+                ProcessRunner.RefreshCurrentProcessPath();
                 _summary.WindowsVersion = SystemProbe.WindowsVersionString();
                 _summary.Architecture = SystemProbe.CurrentArchitecture();
 

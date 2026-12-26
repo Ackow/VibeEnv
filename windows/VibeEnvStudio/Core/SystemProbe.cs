@@ -40,27 +40,63 @@ namespace VibeEnvStudio.Core
             return "Windows";
         }
 
+        /// <summary>
+        /// 直接在最新系统+用户 PATH 中按顺序查找可执行文件（不依赖 cmd.exe / where，避免冷启动卡顿与中文路径编码乱码）
+        /// </summary>
+        private static List<string> FindExecutablesInPath(params string[] fileNames)
+        {
+            var found = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var freshPath = ProcessRunner.BuildFreshMachineAndUserPath();
+            foreach (var rawDir in freshPath.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var dir = rawDir.Trim().Trim('"');
+                if (string.IsNullOrEmpty(dir)) continue;
+                foreach (var name in fileNames)
+                {
+                    try
+                    {
+                        var candidate = Path.Combine(dir, name);
+                        if (File.Exists(candidate))
+                        {
+                            var full = Path.GetFullPath(candidate);
+                            if (seen.Add(full)) found.Add(full);
+                        }
+                    }
+                    catch { }
+                }
+            }
+            return found;
+        }
+
+        private static async Task<ProcessResult> ProbeExecutableVersionAsync(string exePath, string args)
+        {
+            var res = await ProcessRunner.RunAsync(exePath, args, timeoutMs: 15000);
+            if (!res.IsSuccess || string.IsNullOrWhiteSpace(res.CombinedOutput))
+            {
+                // 首次冷启动可能撞上 Windows Defender 实时扫描，短暂退避后自动重试一次
+                await Task.Delay(300);
+                res = await ProcessRunner.RunAsync(exePath, args, timeoutMs: 15000);
+            }
+            return res;
+        }
+
         public static async Task<(List<InstalledVersion> List, string? ActiveVersion, string? ActivePath)> ScanPythonInstallationsAsync()
         {
-            var whereRes = await ProcessRunner.RunCmdAsync("where python");
+            var pathCandidates = FindExecutablesInPath("python.exe");
             string? activePath = null;
             string? activeVer = null;
 
-            if (whereRes.IsSuccess)
+            foreach (var p in pathCandidates)
             {
-                foreach (var rawLine in whereRes.StdOut.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                if (p.IndexOf("WindowsApps", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                var vRes = await ProbeExecutableVersionAsync(p, "--version");
+                var parsed = vRes.IsSuccess ? ParseVersion(vRes.CombinedOutput) : null;
+                if (!string.IsNullOrEmpty(parsed))
                 {
-                    var p = rawLine.Trim();
-                    if (p.IndexOf("WindowsApps", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                    if (!File.Exists(p)) continue;
-                    var vRes = await ProcessRunner.RunAsync(p, "--version", timeoutMs: 8000);
-                    var parsed = vRes.IsSuccess ? ParseVersion(vRes.CombinedOutput) : null;
-                    if (!string.IsNullOrEmpty(parsed))
-                    {
-                        activePath = p;
-                        activeVer = parsed;
-                        break;
-                    }
+                    activePath = p;
+                    activeVer = parsed;
+                    break;
                 }
             }
 
@@ -91,7 +127,7 @@ namespace VibeEnvStudio.Core
                 var fullExec = Path.GetFullPath(exec);
                 if (!seen.Add(fullExec)) continue;
 
-                var verRes = await ProcessRunner.RunAsync(fullExec, "--version", timeoutMs: 8000);
+                var verRes = await ProbeExecutableVersionAsync(fullExec, "--version");
                 if (!verRes.IsSuccess) continue;
                 var ver = ParseVersion(verRes.CombinedOutput);
                 if (string.IsNullOrEmpty(ver)) continue;
@@ -161,21 +197,19 @@ namespace VibeEnvStudio.Core
 
         public static async Task<(List<InstalledVersion> List, string? ActiveVersion, string? ActivePath)> ScanNodeInstallationsAsync()
         {
-            var whereRes = await ProcessRunner.RunCmdAsync("where node");
+            var pathCandidates = FindExecutablesInPath("node.exe");
             string? activePath = null;
             string? activeVer = null;
 
-            if (whereRes.IsSuccess)
+            foreach (var p in pathCandidates)
             {
-                var first = whereRes.StdOut.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
-                if (!string.IsNullOrEmpty(first) && File.Exists(first))
+                var vRes = await ProbeExecutableVersionAsync(p, "-v");
+                var ver = vRes.StdOut.Trim();
+                if (vRes.IsSuccess && ver.StartsWith("v", StringComparison.OrdinalIgnoreCase))
                 {
-                    var vRes = await ProcessRunner.RunAsync(first!, "-v", timeoutMs: 8000);
-                    if (vRes.IsSuccess)
-                    {
-                        activePath = first;
-                        activeVer = vRes.StdOut.Trim();
-                    }
+                    activePath = p;
+                    activeVer = ver;
+                    break;
                 }
             }
 
@@ -210,11 +244,31 @@ namespace VibeEnvStudio.Core
                 }
             }
 
-            var stdNodeExe = Path.Combine(ActiveNodeLinkPath, "node.exe");
-            if (File.Exists(stdNodeExe))
+            var extraDirs = new[]
             {
-                var resolved = NativeInterop.ResolveRealDirectoryPath(ActiveNodeLinkPath);
-                candidates.Add((Path.Combine(resolved, "node.exe"), resolved, InstallSourceKind.OfficialSystem));
+                ActiveNodeLinkPath,
+                Environment.GetEnvironmentVariable("NVM_SYMLINK"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "nodejs"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Volta", "bin"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "scoop", "shims")
+            };
+            foreach (var dir in extraDirs)
+            {
+                if (string.IsNullOrWhiteSpace(dir)) continue;
+                var exe = Path.Combine(dir!, "node.exe");
+                if (File.Exists(exe))
+                {
+                    var resolved = NativeInterop.ResolveRealDirectoryPath(dir!);
+                    var resolvedExe = Path.Combine(resolved, "node.exe");
+                    candidates.Add((File.Exists(resolvedExe) ? resolvedExe : exe, resolved, InstallSourceKind.OfficialSystem));
+                }
+            }
+
+            // 兼容自定义安装目录（如 D:\nodejs 等通过 PATH 命中的版本）
+            if (!string.IsNullOrEmpty(activePath) && !string.IsNullOrEmpty(activeRealDir))
+            {
+                var resolvedExe = Path.Combine(activeRealDir!, "node.exe");
+                candidates.Add((File.Exists(resolvedExe) ? resolvedExe : activePath!, activeRealDir!, InstallSourceKind.SystemOther));
             }
 
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -226,7 +280,7 @@ namespace VibeEnvStudio.Core
                 var fullRoot = Path.GetFullPath(root);
                 if (!seen.Add(fullRoot)) continue;
 
-                var verRes = await ProcessRunner.RunAsync(exec, "-v", timeoutMs: 8000);
+                var verRes = await ProbeExecutableVersionAsync(exec, "-v");
                 var ver = verRes.StdOut.Trim();
                 if (!verRes.IsSuccess || !ver.StartsWith("v", StringComparison.OrdinalIgnoreCase)) continue;
 

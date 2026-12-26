@@ -159,8 +159,12 @@ enum SystemProbe {
             }
         }
 
-        // 4. 其它 /usr/local/bin/node 或 /opt/homebrew/bin/node
-        for path in ["/usr/local/bin/node", "/opt/homebrew/bin/node"] {
+        // 4. 其它 /usr/local/bin/node、/opt/homebrew/bin/node 或 PATH 中自定义路径
+        var extraNodes = ["/usr/local/bin/node", "/opt/homebrew/bin/node"]
+        if !rawActivePath.isEmpty {
+            extraNodes.append(rawActivePath)
+        }
+        for path in extraNodes {
             if fm.isExecutableFile(atPath: path) {
                 let real = resolveRealPath(path)
                 let binDir = URL(fileURLWithPath: real).deletingLastPathComponent().path
