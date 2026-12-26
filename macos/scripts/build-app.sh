@@ -30,7 +30,6 @@ SWIFTPM_FLAGS=(
   --config-path /tmp/vibeenv-swift-config
   --security-path /tmp/vibeenv-swift-security
   -Xswiftc -module-cache-path -Xswiftc /tmp/vibeenv-clang-cache
-  -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker "$SDK_VERSION"
 )
 
 if [[ "$BUILD_UNIVERSAL" == "--universal" ]]; then
@@ -38,6 +37,9 @@ if [[ "$BUILD_UNIVERSAL" == "--universal" ]]; then
   swift build -c release "${SWIFTPM_FLAGS[@]}" --arch arm64 --arch x86_64
   BIN_DIR="$(swift build -c release "${SWIFTPM_FLAGS[@]}" --arch arm64 --arch x86_64 --show-bin-path)"
 else
+  SWIFTPM_FLAGS+=(
+    -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker "$SDK_VERSION"
+  )
   swift build -c release "${SWIFTPM_FLAGS[@]}"
   BIN_DIR="$(swift build -c release "${SWIFTPM_FLAGS[@]}" --show-bin-path)"
 fi
