@@ -7,14 +7,14 @@
   "recommendedPython": "3.12.9",
   "recommendedNode": "v22.14.0",
   "update": {
-    "githubRepo": "YOUR_GITHUB_USER/VibeEnv",
-    "giteeRepo": "YOUR_GITEE_USER/VibeEnv",
-    "giteeReleasesUrl": "https://gitee.com/YOUR_GITEE_USER/VibeEnv/releases",
-    "githubReleasesUrl": "https://github.com/YOUR_GITHUB_USER/VibeEnv/releases",
+    "githubRepo": "Ackow/VibeEnv",
+    "giteeRepo": "Ackow/VibeEnv",
+    "giteeReleasesUrl": "https://gitee.com/Ackow/VibeEnv/releases",
+    "githubReleasesUrl": "https://github.com/Ackow/VibeEnv/releases",
     "manifestUrls": [
-      "https://gitee.com/YOUR_GITEE_USER/VibeEnv/raw/main/updates/latest.json",
-      "https://cdn.jsdmirror.com/gh/YOUR_GITHUB_USER/VibeEnv@main/updates/latest.json",
-      "https://raw.githubusercontent.com/YOUR_GITHUB_USER/VibeEnv/main/updates/latest.json"
+      "https://gitee.com/Ackow/VibeEnv/raw/main/updates/latest.json",
+      "https://cdn.jsdmirror.com/gh/Ackow/VibeEnv@main/updates/latest.json",
+      "https://raw.githubusercontent.com/Ackow/VibeEnv/main/updates/latest.json"
     ],
     "githubProxyPrefixes": [
       "https://gh-proxy.com/",
