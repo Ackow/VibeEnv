@@ -263,11 +263,12 @@ jobs:
             release-artifacts/tuantuan-complete.enc
             release-artifacts/tuantuan-prompt-sheet.html
 
-      - name: Sync repo and publish Gitee Release
-        timeout-minutes: 10
+      - name: Sync repo and create Gitee Release
+        timeout-minutes: 3
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           GITEE_REPO: ${{ secrets.GITEE_REPO }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
           NOTES: ${{ needs.prepare.outputs.notes }}
           PYTHONUNBUFFERED: "1"
@@ -277,63 +278,60 @@ jobs:
             exit 0
           fi
 
-          # 1. 推送代码与标签到 Gitee（国内客户端读取 latest.json 与 Release 的主阵地）
+          # 1. 推送代码与标签到 Gitee（国内客户端读取 updates/latest.json 的主阵地，秒级完成）
           git push --force "https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git" main:main
           git push --force "https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git" "refs/tags/${TAG}:refs/tags/${TAG}" || true
 
-          # 2. 通过 Gitee OpenAPI 创建或获取 Release 并上传全部附件
+          # 2. 创建或更新 Gitee Release（Gitee attach_files 会拦截海外 CI IP 的 multipart 上传，
+          #    因此 Release 正文附带 GitHub 直链与国内加速下载链接；如需物理附件可在国内用脚本秒传）
           python3 -u - << 'PY'
-          import json, os, pathlib, urllib.request, urllib.parse, subprocess
+          import json, os, urllib.request, urllib.parse
 
           token = os.environ["GITEE_TOKEN"]
           repo = os.environ["GITEE_REPO"]
+          gh = os.environ["GH_REPO"]
           tag = os.environ["TAG"]
           notes = os.environ["NOTES"]
           owner, name = repo.split("/", 1)
           api_base = f"https://gitee.com/api/v5/repos/{owner}/{name}/releases"
 
-          # 创建 Release（若已存在则查询其 ID）
+          gh_dl = f"https://github.com/{gh}/releases/download/{tag}"
+          body = f"""{notes}
+
+          ## 下载地址（GitHub 直链 & 国内加速）
+          - macOS 安装包（推荐首次安装）：[VibeEnv-macOS.dmg]({gh_dl}/VibeEnv-macOS.dmg) ｜ [国内加速](https://gh-proxy.com/{gh_dl}/VibeEnv-macOS.dmg)
+          - macOS 压缩包（自动更新用）：[VibeEnv-macOS.zip]({gh_dl}/VibeEnv-macOS.zip) ｜ [国内加速](https://gh-proxy.com/{gh_dl}/VibeEnv-macOS.zip)
+          - Windows 压缩包：[VibeEnv-win.zip]({gh_dl}/VibeEnv-win.zip) ｜ [国内加速](https://gh-proxy.com/{gh_dl}/VibeEnv-win.zip)
+          - Windows 单文件：[VibeEnv-win.exe]({gh_dl}/VibeEnv-win.exe) ｜ [国内加速](https://gh-proxy.com/{gh_dl}/VibeEnv-win.exe)
+          - 全部发布附件：https://github.com/{gh}/releases/tag/{tag}
+          """
+
           payload = urllib.parse.urlencode({
               "access_token": token,
               "tag_name": tag,
               "name": f"VibeEnv {tag}",
-              "body": notes,
+              "body": body,
               "target_commitish": "main",
           }).encode()
 
-          release_id = None
           try:
               req = urllib.request.Request(api_base, data=payload, method="POST")
               with urllib.request.urlopen(req, timeout=30) as resp:
-                  release_id = json.loads(resp.read().decode())["id"]
-              print(f"Created Gitee Release #{release_id} for {tag}", flush=True)
+                  rid = json.loads(resp.read().decode())["id"]
+              print(f"Created Gitee Release #{rid} for {tag}", flush=True)
           except Exception as e:
-              print(f"Create release returned ({e}), querying existing tag {tag}...", flush=True)
+              print(f"Create release returned ({e}), updating existing release...", flush=True)
               url = f"{api_base}/tags/{urllib.parse.quote(tag)}?access_token={urllib.parse.quote(token)}"
               with urllib.request.urlopen(url, timeout=30) as resp:
-                  release_id = json.loads(resp.read().decode())["id"]
-              print(f"Found existing Gitee Release #{release_id}", flush=True)
-
-          attach_api = f"{api_base}/{release_id}/attach_files"
-          failed = []
-          for f in sorted(pathlib.Path("release-artifacts").iterdir()):
-              if not f.is_file():
-                  continue
-              size_mb = f.stat().st_size / (1024 * 1024)
-              print(f"Uploading {f.name} ({size_mb:.2f} MB) to Gitee Release #{release_id}...", flush=True)
-              res = subprocess.run([
-                  "curl", "-fsS", "--http1.1", "-H", "Expect:",
-                  "--connect-timeout", "15", "--max-time", "90",
-                  "--retry", "1", "--retry-delay", "2",
-                  "-X", "POST", attach_api,
-                  "-F", f"access_token={token}",
-                  "-F", f"file=@{f}"
-              ])
-              if res.returncode == 0:
-                  print(f"Uploaded {f.name} OK", flush=True)
-              else:
-                  print(f"::warning::Failed to upload {f.name} to Gitee (exit {res.returncode})", flush=True)
-                  failed.append(f.name)
-          if failed:
-              print(f"::warning::Gitee 附件上传失败: {', '.join(failed)}（代码、Tag 与 GitHub Release 已全部成功，可在国内手动补传或稍后重试）", flush=True)
+                  rid = json.loads(resp.read().decode())["id"]
+              patch_payload = urllib.parse.urlencode({
+                  "access_token": token,
+                  "tag_name": tag,
+                  "name": f"VibeEnv {tag}",
+                  "body": body,
+              }).encode()
+              req = urllib.request.Request(f"{api_base}/{rid}", data=patch_payload, method="PATCH")
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  _ = resp.read()
+              print(f"Updated Gitee Release #{rid} for {tag}", flush=True)
           PY
