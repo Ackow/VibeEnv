@@ -254,11 +254,13 @@ jobs:
             release-artifacts/tuantuan-prompt-sheet.html
 
       - name: Sync repo and publish Gitee Release
+        timeout-minutes: 10
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           GITEE_REPO: ${{ secrets.GITEE_REPO }}
           TAG: ${{ needs.prepare.outputs.tag }}
           NOTES: ${{ needs.prepare.outputs.notes }}
+          PYTHONUNBUFFERED: "1"
         run: |
           if [[ -z "${GITEE_TOKEN}" || -z "${GITEE_REPO}" ]]; then
             echo "未配置 GITEE_TOKEN 或 GITEE_REPO，跳过 Gitee 同步与发布。"
@@ -270,7 +272,7 @@ jobs:
           git push --force "https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git" "refs/tags/${TAG}:refs/tags/${TAG}" || true
 
           # 2. 通过 Gitee OpenAPI 创建或获取 Release 并上传全部附件
-          python3 - << 'PY'
+          python3 -u - << 'PY'
           import json, os, pathlib, urllib.request, urllib.parse, subprocess
 
           token = os.environ["GITEE_TOKEN"]
@@ -292,21 +294,28 @@ jobs:
           release_id = None
           try:
               req = urllib.request.Request(api_base, data=payload, method="POST")
-              with urllib.request.urlopen(req, timeout=20) as resp:
+              with urllib.request.urlopen(req, timeout=30) as resp:
                   release_id = json.loads(resp.read().decode())["id"]
-          except Exception:
+              print(f"Created Gitee Release #{release_id} for {tag}", flush=True)
+          except Exception as e:
+              print(f"Create release returned ({e}), querying existing tag {tag}...", flush=True)
               url = f"{api_base}/tags/{urllib.parse.quote(tag)}?access_token={urllib.parse.quote(token)}"
-              with urllib.request.urlopen(url, timeout=20) as resp:
+              with urllib.request.urlopen(url, timeout=30) as resp:
                   release_id = json.loads(resp.read().decode())["id"]
+              print(f"Found existing Gitee Release #{release_id}", flush=True)
 
           attach_api = f"{api_base}/{release_id}/attach_files"
           for f in sorted(pathlib.Path("release-artifacts").iterdir()):
               if not f.is_file():
                   continue
-              print(f"Uploading {f.name} to Gitee Release #{release_id}...")
+              size_mb = f.stat().st_size / (1024 * 1024)
+              print(f"Uploading {f.name} ({size_mb:.2f} MB) to Gitee Release #{release_id}...", flush=True)
               subprocess.run([
-                  "curl", "-fsS", "-X", "POST", attach_api,
+                  "curl", "-fsS", "--connect-timeout", "15", "--max-time", "120",
+                  "--retry", "2", "--retry-delay", "3",
+                  "-X", "POST", attach_api,
                   "-F", f"access_token={token}",
                   "-F", f"file=@{f}"
               ], check=True)
+              print(f"Uploaded {f.name} OK", flush=True)
           PY
