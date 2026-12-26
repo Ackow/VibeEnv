@@ -602,7 +602,9 @@ namespace VibeEnvStudio
                     ? $"发现新版 VibeEnv v{_updateResult.Manifest.appVersion}"
                     : $"发现最新课程与环境资源 v{_updateResult.Manifest.resourcesVersion}";
                 UpdateNoticeNotes.Text = _updateResult.Manifest.notes ?? "";
-                BtnHotUpdateRes.Visibility = _updateResult.HasResourceUpdate ? Visibility.Visible : Visibility.Collapsed;
+                BtnHotUpdateRes.Visibility = (!_updateResult.HasAppUpdate && _updateResult.HasResourceUpdate)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
                 BtnUpdateApp.Visibility = _updateResult.HasAppUpdate ? Visibility.Visible : Visibility.Collapsed;
             }
             else

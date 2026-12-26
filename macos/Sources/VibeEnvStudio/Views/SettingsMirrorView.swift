@@ -39,10 +39,11 @@ struct SettingsMirrorView: View {
                     }
                     .nativeGlassButton()
 
+                    let hasPendingUpdate = appState.updateResult.map { $0.hasAppUpdate || $0.hasResourceUpdate } ?? false
                     Button(appState.isCheckingUpdate ? "检测中..." : "检查更新") {
                         Task { await appState.checkForUpdates(silent: false) }
                     }
-                    .nativeGlassButton(prominent: true)
+                    .nativeGlassButton(prominent: !hasPendingUpdate)
                     .disabled(appState.isCheckingUpdate || appState.isBusy)
                 }
 
@@ -62,16 +63,15 @@ struct SettingsMirrorView: View {
                             }
                         }
                         Spacer()
-                        if res.hasResourceUpdate {
-                            Button("热更新资源") {
-                                appState.applyResourceHotUpdate()
-                            }
-                            .nativeGlassButton(prominent: !res.hasAppUpdate)
-                            .disabled(appState.isBusy)
-                        }
                         if res.hasAppUpdate {
                             Button("更新并重启") {
                                 appState.applyAppUpdate()
+                            }
+                            .nativeGlassButton(prominent: true)
+                            .disabled(appState.isBusy)
+                        } else if res.hasResourceUpdate {
+                            Button("热更新资源") {
+                                appState.applyResourceHotUpdate()
                             }
                             .nativeGlassButton(prominent: true)
                             .disabled(appState.isBusy)
