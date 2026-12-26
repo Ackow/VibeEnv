@@ -1,11 +1,11 @@
 {
   "appVersion": "1.0.0",
-  "resourcesVersion": "2026.12.26.0848",
-  "publishedAt": "2026-12-26T16:49:44+08:00",
+  "resourcesVersion": "2026.12.26.0921",
+  "publishedAt": "2026-12-26T17:23:16+08:00",
   "notes": "VibeEnv v1.0.0 正式发布",
   "macos": {
     "fileName": "VibeEnv-macOS.zip",
-    "sha256": "4240313c1e77e19a73d6d29df882cfece5f01dce0a38723cedb5f9a9554749d3",
+    "sha256": "b5ec3d14542a91eaa3e0a86b19c3f3afa5cdae93dd8589aac37f57a6ca8a1ef1",
     "urls": [
       "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/VibeEnv-macOS.zip",
       "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/VibeEnv-macOS.zip"
@@ -13,7 +13,7 @@
   },
   "windows": {
     "fileName": "VibeEnv-win.exe",
-    "sha256": "6e4ffd3f3ef7117111484f0d4c870b5b89b90a5e273447de5fb737126635091c",
+    "sha256": "10681210742209766218e10adc880f3c7c040cbdf0cae86bdd22dc621810fdc4",
     "urls": [
       "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/VibeEnv-win.exe",
       "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/VibeEnv-win.exe"
@@ -22,7 +22,7 @@
   "resources": {
     "defaults": {
       "fileName": "defaults.json",
-      "sha256": "8acea6e420cb4600b67d6778a4b5f1e6af25863c030af919b3a6c1c46132eccf",
+      "sha256": "975d52e50a44c34e0095e6d5c8c6be4a7e24704fcd95e6d4c44523c8c4f1a791",
       "urls": [
         "https://gitee.com/ackow/vibe-env/releases/download/v1.0.0/defaults.json",
         "https://github.com/Ackow/VibeEnv/releases/download/v1.0.0/defaults.json"
