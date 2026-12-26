@@ -97,6 +97,11 @@ jobs:
           ./macos/scripts/build-app.sh --universal
           mkdir -p release-artifacts
           (cd dist && ditto -c -k --sequesterRsrc --keepParent VibeEnv.app ../release-artifacts/VibeEnv-macOS.zip)
+          mkdir -p dmg-staging
+          cp -R dist/VibeEnv.app dmg-staging/
+          ln -s /Applications dmg-staging/Applications
+          hdiutil create -volname "VibeEnv" -srcfolder dmg-staging -ov -format UDZO release-artifacts/VibeEnv-macOS.dmg
+          rm -rf dmg-staging
           cp shared/config/defaults.json release-artifacts/
           cp shared/resources/tuantuan-starter.zip release-artifacts/
           cp shared/resources/tuantuan-complete.zip release-artifacts/
@@ -157,11 +162,14 @@ jobs:
           dotnet build windows/VibeEnvStudio/VibeEnvStudio.csproj -c Release -p:Version=$env:APP_VER
           New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
           Copy-Item windows/VibeEnvStudio/bin/Release/net48/VibeEnv.exe release-artifacts/VibeEnv-win.exe
+          Compress-Archive -Path release-artifacts/VibeEnv-win.exe -DestinationPath release-artifacts/VibeEnv-win.zip -Force
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows-bin
-          path: release-artifacts/VibeEnv-win.exe
+          path: |
+            release-artifacts/VibeEnv-win.exe
+            release-artifacts/VibeEnv-win.zip
 
   publish:
     needs: [prepare, build-macos, build-windows]
@@ -245,8 +253,10 @@ jobs:
           name: VibeEnv ${{ needs.prepare.outputs.tag }}
           body: ${{ needs.prepare.outputs.notes }}
           files: |
+            release-artifacts/VibeEnv-macOS.dmg
             release-artifacts/VibeEnv-macOS.zip
             release-artifacts/VibeEnv-win.exe
+            release-artifacts/VibeEnv-win.zip
             release-artifacts/defaults.json
             release-artifacts/tuantuan-starter.zip
             release-artifacts/tuantuan-complete.zip
