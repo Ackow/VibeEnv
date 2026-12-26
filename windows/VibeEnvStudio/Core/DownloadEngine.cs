@@ -114,7 +114,25 @@ namespace VibeEnvStudio.Core
                 catch (Exception ex) when (!(ex is OperationCanceledException))
                 {
                     var host = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : url;
-                    errors.Add($"{host}: {ex.Message}");
+                    // .NET 4.8 Schannel 对部分 TLS 1.3 / HTTP/2 国内 CDN（如字节 CDN）握手可能失败，自动回退 Windows 系统自带 curl.exe
+                    try
+                    {
+                        var curlDownloaded = await DownloadWithSystemCurlAsync(url, finalPath, onProgress, ct);
+                        if (!string.IsNullOrWhiteSpace(expectedSha256))
+                        {
+                            var actual = await ComputeSha256Async(curlDownloaded);
+                            if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                            {
+                                File.Delete(curlDownloaded);
+                                throw new InvalidOperationException($"SHA-256 校验未通过（预期 {expectedSha256!.Substring(0, Math.Min(12, expectedSha256.Length))}...）");
+                            }
+                        }
+                        return curlDownloaded;
+                    }
+                    catch (Exception curlEx) when (!(curlEx is OperationCanceledException))
+                    {
+                        errors.Add($"{host}: {DescribeException(ex)} / curl回退: {DescribeException(curlEx)}");
+                    }
                 }
             }
 
@@ -182,6 +200,102 @@ namespace VibeEnvStudio.Core
                 onProgress?.Invoke(received, Math.Max(totalExpected, received), 0);
             }
 
+            if (File.Exists(destinationPath)) File.Delete(destinationPath);
+            File.Move(partPath, destinationPath);
+            return destinationPath;
+        }
+
+        private static string DescribeException(Exception ex)
+        {
+            var cur = ex;
+            while (cur.InnerException != null) cur = cur.InnerException;
+            return cur == ex ? ex.Message : $"{ex.Message} ({cur.Message})";
+        }
+
+        private async Task<string> DownloadWithSystemCurlAsync(
+            string url,
+            string destinationPath,
+            Action<long, long, double>? onProgress,
+            CancellationToken ct)
+        {
+            var curlExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "curl.exe");
+            if (!File.Exists(curlExe)) curlExe = "curl.exe";
+
+            // 先轻量探测总大小，方便实时进度条显示百分比
+            long totalExpected = -1;
+            try
+            {
+                var headRes = await ProcessRunner.RunAsync(curlExe, $"-sSI -L --connect-timeout 10 --max-time 15 \"{url}\"", timeoutMs: 20_000);
+                if (headRes.IsSuccess)
+                {
+                    foreach (var line in headRes.StdOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (line.StartsWith("content-length:", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var val = line.Substring("content-length:".Length).Trim();
+                            if (long.TryParse(val, out var len) && len > 0) totalExpected = len;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            var partPath = destinationPath + ".part";
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = curlExe,
+                Arguments = $"-fSL --retry 2 --connect-timeout 15 -C - -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36\" -o \"{partPath}\" \"{url}\"",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
+            using var proc = System.Diagnostics.Process.Start(psi)
+                ?? throw new InvalidOperationException("无法启动系统 curl.exe");
+
+            var errTask = proc.StandardError.ReadToEndAsync();
+            var lastTime = DateTime.UtcNow;
+            long lastBytes = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
+
+            while (!proc.HasExited)
+            {
+                if (ct.IsCancellationRequested)
+                {
+                    try { proc.Kill(); } catch { }
+                    ct.ThrowIfCancellationRequested();
+                }
+                await Task.Delay(300, ct);
+                if (File.Exists(partPath))
+                {
+                    long received = 0;
+                    try { received = new FileInfo(partPath).Length; } catch { }
+                    var now = DateTime.UtcNow;
+                    var elapsed = (now - lastTime).TotalSeconds;
+                    if (elapsed >= 0.3)
+                    {
+                        var speed = Math.Max(0, (received - lastBytes) / elapsed);
+                        onProgress?.Invoke(received, totalExpected, speed);
+                        lastTime = now;
+                        lastBytes = received;
+                    }
+                }
+            }
+
+            var errText = (await errTask).Trim();
+            if (proc.ExitCode != 0 || !File.Exists(partPath))
+            {
+                // 若遇到 416 Range 不可满足，清理半截缓存重来一次
+                if (errText.Contains("416") && File.Exists(partPath))
+                {
+                    File.Delete(partPath);
+                    return await DownloadWithSystemCurlAsync(url, destinationPath, onProgress, ct);
+                }
+                throw new InvalidOperationException(string.IsNullOrEmpty(errText) ? $"curl 退出码 {proc.ExitCode}" : errText);
+            }
+
+            var finalLen = new FileInfo(partPath).Length;
+            onProgress?.Invoke(finalLen, Math.Max(totalExpected, finalLen), 0);
             if (File.Exists(destinationPath)) File.Delete(destinationPath);
             File.Move(partPath, destinationPath);
             return destinationPath;

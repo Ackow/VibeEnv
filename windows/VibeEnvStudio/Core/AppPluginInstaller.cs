@@ -21,7 +21,8 @@ namespace VibeEnvStudio.Core
             var cfg = MirrorManager.Shared.Config.traeCn;
             onStatus("正在获取 Trae CN 最新稳定版信息...", null, null);
 
-            string? resolvedUrl = null;
+            var cnUrls = new List<string>();
+            var backupUrls = new List<string>();
             string resolvedVersion = cfg.fallbackVersion;
 
             try
@@ -41,26 +42,21 @@ namespace VibeEnvStudio.Core
                         var url = vDict.TryGetValue("url", out var u) ? u as string : null;
                         var ver = vDict.TryGetValue("version", out var v) ? v as string : null;
                         if (string.IsNullOrEmpty(url)) continue;
+                        if (!string.IsNullOrEmpty(ver)) resolvedVersion = ver!;
                         if (string.Equals(region, "cn", StringComparison.OrdinalIgnoreCase))
-                        {
-                            resolvedUrl = url;
-                            if (!string.IsNullOrEmpty(ver)) resolvedVersion = ver!;
-                            break;
-                        }
-                        if (resolvedUrl == null)
-                        {
-                            resolvedUrl = url;
-                            if (!string.IsNullOrEmpty(ver)) resolvedVersion = ver!;
-                        }
+                            cnUrls.Add(url!);
+                        else
+                            backupUrls.Add(url!);
                     }
                 }
             }
             catch { }
 
             var urls = new List<string>();
-            if (!string.IsNullOrEmpty(resolvedUrl)) urls.Add(resolvedUrl!);
+            foreach (var u in cnUrls) if (!urls.Contains(u)) urls.Add(u);
             if (!string.IsNullOrEmpty(cfg.fallbackWinX64Url) && !urls.Contains(cfg.fallbackWinX64Url))
                 urls.Add(cfg.fallbackWinX64Url);
+            foreach (var u in backupUrls) if (!urls.Contains(u)) urls.Add(u);
 
             if (urls.Count == 0)
                 throw new InvalidOperationException("未获取到 Trae CN 安装包下载地址，请前往 https://www.trae.cn/ide/download 下载。");
