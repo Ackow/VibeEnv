@@ -67,26 +67,43 @@ final class UpdateManager {
         }
 
         let decoder = JSONDecoder()
-        for urlStr in cfg.manifestUrls {
-            guard !urlStr.contains("YOUR_GITHUB_USER"), !urlStr.contains("YOUR_GITEE_USER"),
-                  let url = URL(string: urlStr) else { continue }
+        let ts = Int(Date().timeIntervalSince1970)
+        var best: UpdateCheckResult?
+
+        for rawUrl in cfg.manifestUrls {
+            guard !rawUrl.contains("YOUR_GITHUB_USER"), !rawUrl.contains("YOUR_GITEE_USER") else { continue }
+            let sep = rawUrl.contains("?") ? "&" : "?"
+            guard let url = URL(string: "\(rawUrl)\(sep)_t=\(ts)") else { continue }
             var req = URLRequest(url: url)
             req.timeoutInterval = 8
-            req.cachePolicy = .reloadIgnoringLocalCacheData
+            req.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+            req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
             req.setValue("VibeEnv/\(currentAppVersion)", forHTTPHeaderField: "User-Agent")
             if let (data, resp) = try? await URLSession.shared.data(for: req),
                let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode),
                let manifest = try? decoder.decode(RemoteUpdateManifest.self, from: data) {
                 let hasApp = compareVersions(manifest.appVersion, currentAppVersion) > 0
                 let hasRes = compareVersions(manifest.resourcesVersion, currentResourcesVersion) > 0
-                return UpdateCheckResult(
+                let candidate = UpdateCheckResult(
                     manifest: manifest,
-                    sourceUrl: urlStr,
+                    sourceUrl: rawUrl,
                     hasAppUpdate: hasApp,
                     hasResourceUpdate: hasRes
                 )
+                if let currentBest = best {
+                    let cmp = compareVersions(manifest.appVersion, currentBest.manifest.appVersion)
+                    if cmp > 0 || (cmp == 0 && compareVersions(manifest.resourcesVersion, currentBest.manifest.resourcesVersion) > 0) {
+                        best = candidate
+                    }
+                } else {
+                    best = candidate
+                }
+                if hasApp {
+                    return candidate
+                }
             }
         }
+        if let best { return best }
         throw UpdateError.manifestFetchFailed
     }
 

@@ -71,32 +71,51 @@ namespace VibeEnvStudio.Core
                 throw new InvalidOperationException("尚未配置更新仓库地址（发布 Release 后自动写入 Gitee / GitHub 清单地址）。");
             }
 
-            foreach (var url in cfg.manifestUrls)
+            var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            UpdateCheckResult? best = null;
+
+            foreach (var rawUrl in cfg.manifestUrls)
             {
-                if (string.IsNullOrWhiteSpace(url) || url.Contains("YOUR_GITHUB_USER") || url.Contains("YOUR_GITEE_USER"))
+                if (string.IsNullOrWhiteSpace(rawUrl) || rawUrl.Contains("YOUR_GITHUB_USER") || rawUrl.Contains("YOUR_GITEE_USER"))
                     continue;
+                var sep = rawUrl.Contains("?") ? "&" : "?";
+                var url = $"{rawUrl}{sep}_t={ts}";
                 try
                 {
                     using var cts = new CancellationTokenSource(8000);
                     using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, url);
                     req.Headers.TryAddWithoutValidation("Cache-Control", "no-cache");
+                    req.Headers.TryAddWithoutValidation("Pragma", "no-cache");
                     using var resp = await DownloadEngine.Shared.Http.SendAsync(req, cts.Token);
                     if (!resp.IsSuccessStatusCode) continue;
                     var text = await resp.Content.ReadAsStringAsync();
                     var manifest = _json.Deserialize<RemoteUpdateManifest>(text);
                     if (manifest == null || string.IsNullOrEmpty(manifest.appVersion)) continue;
 
-                    return new UpdateCheckResult
+                    var result = new UpdateCheckResult
                     {
                         Manifest = manifest,
-                        SourceUrl = url,
+                        SourceUrl = rawUrl,
                         HasAppUpdate = CompareVersions(manifest.appVersion, CurrentAppVersion) > 0,
                         HasResourceUpdate = !string.IsNullOrEmpty(manifest.resourcesVersion) &&
                                             CompareVersions(manifest.resourcesVersion, CurrentResourcesVersion) > 0
                     };
+
+                    if (best == null || CompareVersions(manifest.appVersion, best.Manifest.appVersion) > 0 ||
+                        (CompareVersions(manifest.appVersion, best.Manifest.appVersion) == 0 &&
+                         CompareVersions(manifest.resourcesVersion ?? "", best.Manifest.resourcesVersion ?? "") > 0))
+                    {
+                        best = result;
+                    }
+
+                    // 已经检测到更高版本的 App 就立即返回，不必再等后面的备用节点
+                    if (result.HasAppUpdate)
+                        return result;
                 }
                 catch { }
             }
+
+            if (best != null) return best;
 
             throw new InvalidOperationException("无法连接到 Gitee / GitHub 更新清单，请检查网络或稍后再试。");
         }
