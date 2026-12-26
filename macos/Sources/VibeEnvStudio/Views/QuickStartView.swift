@@ -90,11 +90,15 @@ struct QuickStartView: View {
         .padding(12)
 
         return Group {
+            #if compiler(>=6.2)
             if #available(macOS 26.0, *) {
                 row.glassEffect(.regular.tint(.orange.opacity(0.18)), in: shape)
             } else {
                 row.background(Color.orange.opacity(0.14), in: shape)
             }
+            #else
+            row.background(Color.orange.opacity(0.14), in: shape)
+            #endif
         }
     }
 

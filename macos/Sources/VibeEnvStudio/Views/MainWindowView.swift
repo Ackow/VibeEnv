@@ -130,11 +130,15 @@ struct MainWindowView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
 
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             inner.glassEffect(.regular, in: shape)
         } else {
             inner.background(.ultraThinMaterial, in: shape)
         }
+        #else
+        inner.background(.ultraThinMaterial, in: shape)
+        #endif
     }
 }
 
@@ -227,6 +231,7 @@ private struct BottomStatusFooter: View {
             }
         }
 
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             content.glassEffect(.regular, in: shape)
         } else {
@@ -234,6 +239,11 @@ private struct BottomStatusFooter: View {
                 .background(.thickMaterial, in: shape)
                 .overlay(shape.stroke(Color.primary.opacity(0.1), lineWidth: 0.8))
         }
+        #else
+        content
+            .background(.thickMaterial, in: shape)
+            .overlay(shape.stroke(Color.primary.opacity(0.1), lineWidth: 0.8))
+        #endif
     }
 
     private func color(for level: LogEntry.Level) -> Color {
