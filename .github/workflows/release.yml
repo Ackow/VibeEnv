@@ -315,17 +315,25 @@ jobs:
               print(f"Found existing Gitee Release #{release_id}", flush=True)
 
           attach_api = f"{api_base}/{release_id}/attach_files"
+          failed = []
           for f in sorted(pathlib.Path("release-artifacts").iterdir()):
               if not f.is_file():
                   continue
               size_mb = f.stat().st_size / (1024 * 1024)
               print(f"Uploading {f.name} ({size_mb:.2f} MB) to Gitee Release #{release_id}...", flush=True)
-              subprocess.run([
-                  "curl", "-fsS", "--connect-timeout", "15", "--max-time", "120",
-                  "--retry", "2", "--retry-delay", "3",
+              res = subprocess.run([
+                  "curl", "-fsS", "--http1.1", "-H", "Expect:",
+                  "--connect-timeout", "15", "--max-time", "90",
+                  "--retry", "1", "--retry-delay", "2",
                   "-X", "POST", attach_api,
                   "-F", f"access_token={token}",
                   "-F", f"file=@{f}"
-              ], check=True)
-              print(f"Uploaded {f.name} OK", flush=True)
+              ])
+              if res.returncode == 0:
+                  print(f"Uploaded {f.name} OK", flush=True)
+              else:
+                  print(f"::warning::Failed to upload {f.name} to Gitee (exit {res.returncode})", flush=True)
+                  failed.append(f.name)
+          if failed:
+              print(f"::warning::Gitee 附件上传失败: {', '.join(failed)}（代码、Tag 与 GitHub Release 已全部成功，可在国内手动补传或稍后重试）", flush=True)
           PY
