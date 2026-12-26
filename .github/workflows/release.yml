@@ -87,21 +87,71 @@ jobs:
           pathlib.Path("macos/Sources/VibeEnvStudio/Resources/defaults.json").write_text(out, encoding="utf-8")
           PY
 
+      - name: Import Developer ID certificate (optional)
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          if [[ -z "$MACOS_CERT_P12_BASE64" || -z "$MACOS_CERT_PASSWORD" ]]; then
+            echo "未配置 MACOS_CERT_P12_BASE64 / MACOS_CERT_PASSWORD，跳过 Developer ID 签名。"
+            exit 0
+          fi
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          echo "$MACOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+
       - name: Build macOS Universal VibeEnv.app
         env:
           APP_VERSION: ${{ needs.prepare.outputs.version }}
+          APPLE_NOTARY_KEY_BASE64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
         run: |
           chmod +x macos/scripts/build-app.sh
           # CI 环境直接使用仓库已同步好的 shared/resources，跳过本地外部课程目录依赖
           sed -i '' '/pack-course.sh/d' macos/scripts/build-app.sh
           ./macos/scripts/build-app.sh --universal
+
           mkdir -p release-artifacts
-          (cd dist && ditto -c -k --sequesterRsrc --keepParent VibeEnv.app ../release-artifacts/VibeEnv-macOS.zip)
           mkdir -p dmg-staging
           cp -R dist/VibeEnv.app dmg-staging/
           ln -s /Applications dmg-staging/Applications
           hdiutil create -volname "VibeEnv" -srcfolder dmg-staging -ov -format UDZO release-artifacts/VibeEnv-macOS.dmg
           rm -rf dmg-staging
+
+          DEV_ID="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/ {print $2; exit}' || true)"
+          if [[ -n "$DEV_ID" ]]; then
+            codesign --force --timestamp --sign "$DEV_ID" release-artifacts/VibeEnv-macOS.dmg
+          fi
+
+          # 公证并装订（如已配置 App Store Connect API Key）
+          if [[ -n "$DEV_ID" && -n "$APPLE_NOTARY_KEY_BASE64" && -n "$APPLE_NOTARY_KEY_ID" && -n "$APPLE_NOTARY_ISSUER_ID" ]]; then
+            KEY_PATH="$RUNNER_TEMP/AuthKey_${APPLE_NOTARY_KEY_ID}.p8"
+            echo "$APPLE_NOTARY_KEY_BASE64" | base64 --decode > "$KEY_PATH"
+            echo "正在提交 VibeEnv-macOS.dmg 至 Apple 公证..."
+            xcrun notarytool submit release-artifacts/VibeEnv-macOS.dmg \
+              --key "$KEY_PATH" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID" --wait
+            xcrun stapler staple release-artifacts/VibeEnv-macOS.dmg
+
+            (cd dist && ditto -c -k --sequesterRsrc --keepParent VibeEnv.app ../release-artifacts/VibeEnv-macOS-notarize.zip)
+            echo "正在提交 VibeEnv.app 至 Apple 公证..."
+            xcrun notarytool submit release-artifacts/VibeEnv-macOS-notarize.zip \
+              --key "$KEY_PATH" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID" --wait
+            rm -f release-artifacts/VibeEnv-macOS-notarize.zip "$KEY_PATH"
+            xcrun stapler staple dist/VibeEnv.app
+          else
+            echo "未完整配置公证密钥，跳过 Apple Notarization。"
+          fi
+
+          (cd dist && ditto -c -k --sequesterRsrc --keepParent VibeEnv.app ../release-artifacts/VibeEnv-macOS.zip)
           cp shared/config/defaults.json release-artifacts/
           cp shared/resources/tuantuan-starter.zip release-artifacts/
           cp shared/resources/tuantuan-complete.zip release-artifacts/
