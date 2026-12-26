@@ -34,6 +34,8 @@ namespace VibeEnvStudio
         private string _courseDir = CourseDeployer.DefaultCourseDirectory;
         private bool _courseDeployed;
         private bool _isBusy;
+        private bool _isScanning = true;
+        private bool _hasCompletedInitialScan;
         private bool _isInitializingCombo = true;
         private UpdateCheckResult? _updateResult;
         private string _updateStatusText = "未检测";
@@ -126,7 +128,10 @@ namespace VibeEnvStudio
 
         private async Task RefreshAllAsync()
         {
+            _isScanning = true;
             BtnRefresh.IsEnabled = false;
+            ScanProgressBar.Visibility = Visibility.Visible;
+            RenderAllViews();
             try
             {
                 _summary.WindowsVersion = SystemProbe.WindowsVersionString();
@@ -161,12 +166,18 @@ namespace VibeEnvStudio
 
                 _courseDeployed = Directory.Exists(System.IO.Path.Combine(_courseDir, "01-starter"));
 
+                _isScanning = false;
+                _hasCompletedInitialScan = true;
                 RenderAllViews();
                 await RefreshRemoteCatalogsAsync();
             }
             finally
             {
+                _isScanning = false;
+                _hasCompletedInitialScan = true;
+                ScanProgressBar.Visibility = Visibility.Collapsed;
                 BtnRefresh.IsEnabled = !_isBusy;
+                RenderAllViews();
             }
         }
 
@@ -196,13 +207,22 @@ namespace VibeEnvStudio
             var (ready, total) = GetReadinessScore();
             bool allReady = ready == total;
 
-            SidebarDot.Fill = new SolidColorBrush(allReady ? Color.FromRgb(22, 163, 74) : Color.FromRgb(245, 158, 11));
-            SidebarReadinessText.Text = $"就绪 {ready}/{total}";
+            if (_isScanning)
+            {
+                SidebarDot.Fill = new SolidColorBrush(Color.FromRgb(59, 130, 246));
+                SidebarReadinessText.Text = "正在体检...";
+                SetBadge(QuickReadyBadge, QuickReadyBadgeText, "正在检测全机环境...", BadgeTone.Blue);
+                BtnOneClickSetup.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                SidebarDot.Fill = new SolidColorBrush(allReady ? Color.FromRgb(22, 163, 74) : Color.FromRgb(245, 158, 11));
+                SidebarReadinessText.Text = $"就绪 {ready}/{total}";
+                SetBadge(QuickReadyBadge, QuickReadyBadgeText, allReady ? $"全部就绪 ({ready}/{total})" : $"就绪 {ready}/{total}", allReady ? BadgeTone.Green : BadgeTone.Orange);
+                BtnOneClickSetup.Visibility = allReady ? Visibility.Collapsed : Visibility.Visible;
+            }
             SidebarArchText.Text = $"VibeEnv v{UpdateManager.Shared.CurrentAppVersion} · {_summary.ArchDisplay}";
-
             QuickSystemInfoText.Text = $"{_summary.WindowsVersion} · {_summary.ArchDisplay}";
-            SetBadge(QuickReadyBadge, QuickReadyBadgeText, allReady ? $"全部就绪 ({ready}/{total})" : $"就绪 {ready}/{total}", allReady ? BadgeTone.Green : BadgeTone.Orange);
-            BtnOneClickSetup.Visibility = allReady ? Visibility.Collapsed : Visibility.Visible;
 
             PathWarningBanner.Visibility = _summary.PathPriorityOk ? Visibility.Collapsed : Visibility.Visible;
             PathWarningText.Text = _summary.PathWarning ?? "";
@@ -294,12 +314,13 @@ namespace VibeEnvStudio
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(74) });
 
+                bool scanningInitial = _isScanning && !_hasCompletedInitialScan;
                 var img = new Image
                 {
                     Source = LoadPackImage(r.Icon),
                     Width = 26,
                     Height = 26,
-                    Opacity = r.Ready ? 1.0 : 0.45,
+                    Opacity = (r.Ready || scanningInitial) ? 1.0 : 0.45,
                     HorizontalAlignment = HorizontalAlignment.Left,
                     VerticalAlignment = VerticalAlignment.Center
                 };
@@ -319,7 +340,7 @@ namespace VibeEnvStudio
 
                 var sub = new TextBlock
                 {
-                    Text = r.Sub,
+                    Text = scanningInitial ? "检测中..." : r.Sub,
                     FontSize = 13,
                     Foreground = (Brush)FindResource("TextSecondaryBrush"),
                     VerticalAlignment = VerticalAlignment.Center,
@@ -328,14 +349,16 @@ namespace VibeEnvStudio
                 Grid.SetColumn(sub, 2);
                 grid.Children.Add(sub);
 
-                var badge = CreateBadge(
-                    r.StatusText ?? (r.Ready ? "✓ 已安装" : "未安装"),
-                    r.Ready ? BadgeTone.Green : (r.Optional ? BadgeTone.Gray : BadgeTone.Orange));
+                var badge = scanningInitial
+                    ? CreateBadge("检测中...", BadgeTone.Gray)
+                    : CreateBadge(
+                        r.StatusText ?? (r.Ready ? "✓ 已安装" : "未安装"),
+                        r.Ready ? BadgeTone.Green : (r.Optional ? BadgeTone.Gray : BadgeTone.Orange));
                 badge.Margin = new Thickness(10, 0, 12, 0);
                 Grid.SetColumn(badge, 3);
                 grid.Children.Add(badge);
 
-                if (!(r.Ready && r.Action == "已就绪"))
+                if (!scanningInitial && !(r.Ready && r.Action == "已就绪"))
                 {
                     var btn = new Button
                     {
@@ -343,7 +366,7 @@ namespace VibeEnvStudio
                         Style = (Style)FindResource((!r.Ready && !r.Optional) ? "PrimaryButtonStyle" : "SecondaryButtonStyle"),
                         HorizontalAlignment = HorizontalAlignment.Right,
                         MinWidth = 60,
-                        IsEnabled = !_isBusy
+                        IsEnabled = !_isBusy && !_isScanning
                     };
                     btn.Click += (_, _) => r.OnClick();
                     Grid.SetColumn(btn, 4);

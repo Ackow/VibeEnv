@@ -8,7 +8,8 @@ final class AppState: ObservableObject {
 
     // 系统体检总览
     @Published var systemSummary = SystemSummary()
-    @Published var isScanning = false
+    @Published var isScanning = true
+    @Published var hasCompletedInitialScan = false
 
     // 全机多版本列表
     @Published var installedPythons: [InstalledVersion] = []
@@ -95,7 +96,10 @@ final class AppState: ObservableObject {
 
     func refreshAll() async {
         isScanning = true
-        defer { isScanning = false }
+        defer {
+            isScanning = false
+            hasCompletedInitialScan = true
+        }
 
         systemSummary.macOSVersion = SystemProbe.macOSVersionString()
         systemSummary.architecture = SystemProbe.currentArchitecture()

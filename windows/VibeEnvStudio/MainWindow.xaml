@@ -50,15 +50,18 @@
             </Grid.RowDefinitions>
 
             <!-- 顶部工具栏 -->
-            <Border Grid.Row="0" Background="{StaticResource CanvasBgBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="20,10">
-                <DockPanel>
-                    <TextBlock x:Name="PageHeaderTitle" Text="一键开课" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button x:Name="BtnRefresh" Content="↻ 刷新" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="OnRefreshClick"/>
-                        <Button x:Name="BtnToggleLog" Content="日志" Style="{StaticResource SecondaryButtonStyle}" Click="OnToggleLogClick"/>
-                    </StackPanel>
-                </DockPanel>
-            </Border>
+            <StackPanel Grid.Row="0">
+                <Border Background="{StaticResource CanvasBgBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="20,10">
+                    <DockPanel>
+                        <TextBlock x:Name="PageHeaderTitle" Text="一键开课" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="BtnRefresh" Content="↻ 刷新" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="OnRefreshClick"/>
+                            <Button x:Name="BtnToggleLog" Content="日志" Style="{StaticResource SecondaryButtonStyle}" Click="OnToggleLogClick"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <ProgressBar x:Name="ScanProgressBar" Height="2.5" IsIndeterminate="True" Visibility="Visible" BorderThickness="0" Background="Transparent" Foreground="{StaticResource AccentBrush}"/>
+            </StackPanel>
 
             <!-- 四个页面容器 -->
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="22,18">

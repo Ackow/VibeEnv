@@ -108,11 +108,19 @@ struct MainWindowView: View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         let inner = VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                Circle()
-                    .fill(appState.readinessScore.ready == appState.readinessScore.total ? Color.green : Color.orange)
-                    .frame(width: 8, height: 8)
-                Text("就绪 \(appState.readinessScore.ready)/\(appState.readinessScore.total)")
-                    .font(.system(size: 13, weight: .semibold))
+                if appState.isScanning {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .frame(width: 12, height: 12)
+                    Text("正在体检...")
+                        .font(.system(size: 13, weight: .semibold))
+                } else {
+                    Circle()
+                        .fill(appState.readinessScore.ready == appState.readinessScore.total ? Color.green : Color.orange)
+                        .frame(width: 8, height: 8)
+                    Text("就绪 \(appState.readinessScore.ready)/\(appState.readinessScore.total)")
+                        .font(.system(size: 13, weight: .semibold))
+                }
             }
             Text("VibeEnv v\(UpdateManager.shared.currentAppVersion) · \(appState.systemSummary.architecture == "arm64" ? "Apple Silicon" : "Intel")")
                 .font(.system(size: 11.5))

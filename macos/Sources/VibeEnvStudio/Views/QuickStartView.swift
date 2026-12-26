@@ -41,19 +41,32 @@ struct QuickStartView: View {
 
                 let score = appState.readinessScore
                 HStack(spacing: 10) {
-                    StatusBadge(
-                        text: score.ready == score.total ? "全部就绪 (\(score.ready)/\(score.total))" : "就绪 \(score.ready)/\(score.total)",
-                        color: score.ready == score.total ? .green : .orange
-                    )
-
-                    if score.ready < score.total {
-                        Button {
-                            appState.runOneClickCourseSetup()
-                        } label: {
-                            ButtonIconText("一键补齐", systemImage: "wand.and.stars")
+                    if appState.isScanning {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("正在检测全机环境...")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(.secondary)
                         }
-                        .nativeGlassButton(prominent: true)
-                        .disabled(appState.isBusy)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.primary.opacity(0.05), in: Capsule())
+                    } else {
+                        StatusBadge(
+                            text: score.ready == score.total ? "全部就绪 (\(score.ready)/\(score.total))" : "就绪 \(score.ready)/\(score.total)",
+                            color: score.ready == score.total ? .green : .orange
+                        )
+
+                        if score.ready < score.total {
+                            Button {
+                                appState.runOneClickCourseSetup()
+                            } label: {
+                                ButtonIconText("一键补齐", systemImage: "wand.and.stars")
+                            }
+                            .nativeGlassButton(prominent: true)
+                            .disabled(appState.isBusy)
+                        }
                     }
                 }
             }
@@ -90,9 +103,16 @@ struct QuickStartView: View {
     private var checklistCard: some View {
         NativeCard {
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
+                HStack(spacing: 8) {
                     Text("环境与软件")
                         .font(.system(size: 16, weight: .semibold))
+                    if appState.isScanning {
+                        ProgressView()
+                            .controlSize(.mini)
+                        Text("正在检测...")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
                     Spacer()
                     Button("管理版本 →") {
                         appState.selectedSection = .versionManager
@@ -195,34 +215,42 @@ struct QuickStartView: View {
         actionTitle: String,
         action: @escaping () -> Void
     ) -> some View {
-        HStack(spacing: 12) {
+        let scanningInitial = appState.isScanning && !appState.hasCompletedInitialScan
+        return HStack(spacing: 12) {
             BrandIconView(kind: icon, size: 28)
-                .opacity(ready ? 1.0 : 0.45)
+                .opacity((ready || scanningInitial) ? 1.0 : 0.45)
 
             Text(title)
                 .font(.system(size: 14.5, weight: .semibold))
                 .frame(width: 118, alignment: .leading)
 
-            Text(subtitle)
+            Text(scanningInitial ? "检测中..." : subtitle)
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
             Spacer()
 
-            StatusBadge(
-                text: statusOverride ?? (ready ? "✓ 已安装" : "未安装"),
-                color: ready ? .green : (isOptional ? .secondary : .orange)
-            )
-
-            if ready && actionTitle == "已就绪" {
-                Color.clear
-                    .frame(width: 58, height: 1)
+            if scanningInitial {
+                StatusBadge(text: "检测中...", color: .secondary)
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(width: 58, alignment: .trailing)
             } else {
-                Button(actionTitle, action: action)
-                    .nativeGlassButton(prominent: !ready && !isOptional)
-                    .frame(minWidth: 58, alignment: .trailing)
-                    .disabled(appState.isBusy)
+                StatusBadge(
+                    text: statusOverride ?? (ready ? "✓ 已安装" : "未安装"),
+                    color: ready ? .green : (isOptional ? .secondary : .orange)
+                )
+
+                if ready && actionTitle == "已就绪" {
+                    Color.clear
+                        .frame(width: 58, height: 1)
+                } else {
+                    Button(actionTitle, action: action)
+                        .nativeGlassButton(prominent: !ready && !isOptional)
+                        .frame(minWidth: 58, alignment: .trailing)
+                        .disabled(appState.isBusy || appState.isScanning)
+                }
             }
         }
         .padding(.vertical, 4)
