@@ -113,8 +113,24 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << EOF
 </plist>
 EOF
 
-echo "=== 4) Ad-hoc 签名并校验 ==="
-codesign --force --deep --sign - "$APP_BUNDLE"
+echo "=== 4) 签名并校验 ==="
+# 优先使用 Developer ID Application（分发公证），其次使用本机 Apple Development (Team: YX68M5YUDH)，最后回退 Ad-hoc
+SIGN_IDENTITY="${SIGN_IDENTITY:-}"
+if [[ -z "$SIGN_IDENTITY" ]]; then
+  SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/ {print $2; exit}' || true)"
+fi
+if [[ -z "$SIGN_IDENTITY" ]]; then
+  SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}' || true)"
+fi
+
+if [[ -n "$SIGN_IDENTITY" ]]; then
+  echo "使用证书签名: $SIGN_IDENTITY"
+  codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP_BUNDLE" \
+    || codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
+else
+  echo "未检测到本地签名证书，使用 Ad-hoc 签名 (-)"
+  codesign --force --deep --sign - "$APP_BUNDLE"
+fi
 
 echo ""
 echo "打包完成：$APP_BUNDLE"
