@@ -71,11 +71,16 @@ final class AppState: ObservableObject {
     var isBusy: Bool { activeTask != nil }
 
     var readinessScore: (ready: Int, total: Int) {
+        let requiredExts = config.traeExtensions.filter(\.required)
         var ready = 0
-        let total = 4
+        let total = 3 + requiredExts.count
         if systemSummary.activePythonVersion != nil { ready += 1 }
         if traeStatus.installed { ready += 1 }
-        if extensionStatuses.first(where: { $0.spec.id == "DBCode.dbcode" })?.installed == true { ready += 1 }
+        for req in requiredExts {
+            if extensionStatuses.first(where: { $0.spec.id == req.id })?.installed == true {
+                ready += 1
+            }
+        }
         if gitStatus.installed { ready += 1 }
         return (ready, total)
     }
@@ -107,7 +112,9 @@ final class AppState: ObservableObject {
         async let pyTask = SystemProbe.scanPythonInstallations()
         async let nodeTask = SystemProbe.scanNodeInstallations()
         async let traeTask = SystemProbe.locateTraeCN()
-        async let extTask = SystemProbe.scanTraeExtensions(specs: config.traeExtensions)
+        async let extTask: [ExtensionStatus] = config.traeExtensions.isEmpty
+            ? []
+            : SystemProbe.scanTraeExtensions(specs: config.traeExtensions)
         async let gitTask = SystemProbe.detectGit()
         async let mirrorTask = MirrorManager.shared.readLiveMirrorSettings()
         async let pathTask = SystemProbe.checkGlobalPathPriority()
@@ -469,7 +476,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// 课程一键补齐缺失项（Python 3.12 + Trae CN + DBCode 插件）
+    /// 课程一键补齐缺失项（Python 3.12 + Trae CN）
     func runOneClickCourseSetup() {
         guard !isBusy else { return }
         Task {
@@ -480,7 +487,7 @@ final class AppState: ObservableObject {
                 do {
                     try await GlobalEnvManager.shared.installPython(item: recPy, setAsGlobalDefault: true) { detail, frac, speed in
                         Task { @MainActor in
-                            self.activeTask = ActiveTaskProgress(title: "一键开课 (1/3) · Python \(recPy.version)", detail: detail, fraction: frac, speedText: speed)
+                            self.activeTask = ActiveTaskProgress(title: "一键开课 · Python \(recPy.version)", detail: detail, fraction: frac, speedText: speed)
                         }
                     }
                     appendLog("Python \(recPy.version) 安装就绪", level: .success)
@@ -494,7 +501,7 @@ final class AppState: ObservableObject {
                 do {
                     try await AppPluginInstaller.shared.installTraeCN { detail, frac, speed in
                         Task { @MainActor in
-                            self.activeTask = ActiveTaskProgress(title: "一键开课 (2/3) · Trae CN", detail: detail, fraction: frac, speedText: speed)
+                            self.activeTask = ActiveTaskProgress(title: "一键开课 · Trae CN", detail: detail, fraction: frac, speedText: speed)
                         }
                     }
                     appendLog("Trae CN 安装就绪", level: .success)
@@ -503,20 +510,22 @@ final class AppState: ObservableObject {
                 }
             }
 
-            // 3. 补齐 Trae CN 插件（DBCode）
-            let latestExts = await SystemProbe.scanTraeExtensions(specs: config.traeExtensions)
-            for ext in latestExts where !ext.installed {
-                let title = "一键开课 (3/3) · \(ext.spec.name)"
-                activeTask = ActiveTaskProgress(title: title, detail: "解析最新 VSIX...", fraction: 0)
-                do {
-                    _ = try await AppPluginInstaller.shared.installTraeExtension(idOrPath: ext.spec.id) { detail, frac, speed in
-                        Task { @MainActor in
-                            self.activeTask = ActiveTaskProgress(title: title, detail: detail, fraction: frac, speedText: speed)
+            // 3. 若配置了必需插件，顺带补齐
+            if !config.traeExtensions.isEmpty {
+                let latestExts = await SystemProbe.scanTraeExtensions(specs: config.traeExtensions)
+                for ext in latestExts where !ext.installed {
+                    let title = "一键开课 · \(ext.spec.name)"
+                    activeTask = ActiveTaskProgress(title: title, detail: "解析最新 VSIX...", fraction: 0)
+                    do {
+                        _ = try await AppPluginInstaller.shared.installTraeExtension(idOrPath: ext.spec.id) { detail, frac, speed in
+                            Task { @MainActor in
+                                self.activeTask = ActiveTaskProgress(title: title, detail: detail, fraction: frac, speedText: speed)
+                            }
                         }
+                        appendLog("已安装插件 \(ext.spec.name)", level: .success)
+                    } catch {
+                        appendLog("插件 \(ext.spec.name) 安装失败：\(error.localizedDescription)", level: .error)
                     }
-                    appendLog("已安装插件 \(ext.spec.name)", level: .success)
-                } catch {
-                    appendLog("插件 \(ext.spec.name) 安装失败：\(error.localizedDescription)", level: .error)
                 }
             }
 

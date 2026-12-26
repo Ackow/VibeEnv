@@ -41,7 +41,7 @@ struct SoftwarePluginsView: View {
                     HStack(spacing: 8) {
                         ProgressView()
                             .controlSize(.small)
-                        Text("正在检测全机已安装软件与插件...")
+                        Text("正在检测全机已安装软件...")
                             .font(.system(size: 13))
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -51,7 +51,9 @@ struct SoftwarePluginsView: View {
                     .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 traeCard
-                extensionsCard
+                if !appState.config.traeExtensions.isEmpty {
+                    extensionsCard
+                }
                 gitCard
             }
             .padding(20)

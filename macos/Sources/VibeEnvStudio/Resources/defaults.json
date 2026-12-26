@@ -31,14 +31,7 @@
     "fallbackWinX64Url": "https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/2.3.124243/win32/TRAE_CN-Setup-x64.exe",
     "appName": "Trae CN.app"
   },
-  "traeExtensions": [
-    {
-      "id": "DBCode.dbcode",
-      "name": "DBCode",
-      "description": "可视化管理 SQLite / MySQL / PostgreSQL",
-      "required": true
-    }
-  ],
+  "traeExtensions": [],
   "pipMirrors": [
     {
       "id": "tsinghua",

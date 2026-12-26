@@ -156,7 +156,9 @@ namespace VibeEnvStudio
 
                 _trae = traeTask.Result;
                 _git = gitTask.Result;
-                _extensions = await SystemProbe.ScanTraeExtensionsAsync(_trae.CliPath, MirrorManager.Shared.Config.traeExtensions);
+                _extensions = MirrorManager.Shared.Config.traeExtensions.Count > 0
+                    ? await SystemProbe.ScanTraeExtensionsAsync(_trae.CliPath, MirrorManager.Shared.Config.traeExtensions)
+                    : new List<ExtensionStatus>();
 
                 _summary.ActivePipMirror = mirrorTask.Result.PipUrl;
                 _summary.ActiveNpmRegistry = mirrorTask.Result.NpmRegistry;
@@ -194,11 +196,16 @@ namespace VibeEnvStudio
 
         private (int Ready, int Total) GetReadinessScore()
         {
+            var requiredExts = MirrorManager.Shared.Config.traeExtensions.Where(e => e.required).ToList();
             int ready = 0;
-            const int total = 4;
+            int total = 3 + requiredExts.Count;
             if (!string.IsNullOrEmpty(_summary.ActivePythonVersion)) ready++;
             if (_trae.Installed) ready++;
-            if (_extensions.FirstOrDefault(e => e.Spec.id.Equals("DBCode.dbcode", StringComparison.OrdinalIgnoreCase))?.Installed == true) ready++;
+            foreach (var req in requiredExts)
+            {
+                if (_extensions.FirstOrDefault(e => e.Spec.id.Equals(req.id, StringComparison.OrdinalIgnoreCase))?.Installed == true)
+                    ready++;
+            }
             if (_git.Installed) ready++;
             return (ready, total);
         }
@@ -287,8 +294,12 @@ namespace VibeEnvStudio
                     {
                         if (_trae.Installed) LaunchApp(_trae.Path);
                         else _ = InstallTraeAsync();
-                    }),
-                ("icon_dbcode.png", "Trae CN 插件", string.IsNullOrEmpty(extSummary) ? "检测中" : extSummary,
+                    })
+            };
+
+            if (MirrorManager.Shared.Config.traeExtensions.Count > 0)
+            {
+                rows.Add(("icon_dbcode.png", "Trae CN 插件", string.IsNullOrEmpty(extSummary) ? "检测中" : extSummary,
                     extTotal > 0 && extInstalled == extTotal, false,
                     extTotal > 0 ? (extInstalled == extTotal ? $"✓ 已装 {extInstalled}/{extTotal}" : $"缺 {extTotal - extInstalled} 项") : "检测中",
                     extInstalled == extTotal ? "管理" : "安装",
@@ -296,14 +307,15 @@ namespace VibeEnvStudio
                     {
                         if (extInstalled == extTotal) NavSoftwarePlugins.IsChecked = true;
                         else _ = InstallAllExtensionsAsync();
-                    }),
-                ("icon_git.png", "Git", _git.Installed ? $"v{_git.Version}" : "淘宝国内镜像",
+                    }));
+            }
+
+            rows.Add(("icon_git.png", "Git", _git.Installed ? $"v{_git.Version}" : "淘宝国内镜像",
                     _git.Installed, false, null, _git.Installed ? "已就绪" : "安装",
                     () =>
                     {
                         if (!_git.Installed) _ = InstallGitAsync();
-                    })
-            };
+                    }));
 
             for (int i = 0; i < rows.Count; i++)
             {
@@ -513,6 +525,7 @@ namespace VibeEnvStudio
             BtnUninstallGit.Visibility = _git.Installed ? Visibility.Visible : Visibility.Collapsed;
             BtnInstallGit.Visibility = _git.Installed ? Visibility.Collapsed : Visibility.Visible;
 
+            ExtensionsCard.Visibility = MirrorManager.Shared.Config.traeExtensions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             ExtensionsListPanel.Children.Clear();
             for (int i = 0; i < _extensions.Count; i++)
             {
@@ -613,7 +626,7 @@ namespace VibeEnvStudio
 
             PageHeaderTitle.Text = NavQuickStart.IsChecked == true ? "一键开课"
                 : NavVersionManager.IsChecked == true ? "环境版本"
-                : NavSoftwarePlugins.IsChecked == true ? "软件插件" : "镜像设置";
+                : NavSoftwarePlugins.IsChecked == true ? "软件管理" : "镜像设置";
         }
 
         private void OnGoVersionManagerClick(object sender, RoutedEventArgs e) => NavVersionManager.IsChecked = true;
@@ -790,14 +803,17 @@ namespace VibeEnvStudio
                     AppendLog("Git 就绪", "OK");
                 }
 
-                var tr = await SystemProbe.DetectTraeCNAsync();
-                var exts = await SystemProbe.ScanTraeExtensionsAsync(tr.CliPath, MirrorManager.Shared.Config.traeExtensions);
-                foreach (var ext in exts.Where(x => !x.Installed))
+                if (MirrorManager.Shared.Config.traeExtensions.Count > 0)
                 {
-                    SetBusy(true, $"一键补齐 · 插件 {ext.Spec.name}", "解析安装包...");
-                    await AppPluginInstaller.Shared.InstallTraeExtensionAsync(ext.Spec.id, (d, f, s) =>
-                        SetBusy(true, $"一键补齐 · 插件 {ext.Spec.name}", d, f, s));
-                    AppendLog($"插件 {ext.Spec.name} 就绪", "OK");
+                    var tr = await SystemProbe.DetectTraeCNAsync();
+                    var exts = await SystemProbe.ScanTraeExtensionsAsync(tr.CliPath, MirrorManager.Shared.Config.traeExtensions);
+                    foreach (var ext in exts.Where(x => !x.Installed))
+                    {
+                        SetBusy(true, $"一键补齐 · 插件 {ext.Spec.name}", "解析安装包...");
+                        await AppPluginInstaller.Shared.InstallTraeExtensionAsync(ext.Spec.id, (d, f, s) =>
+                            SetBusy(true, $"一键补齐 · 插件 {ext.Spec.name}", d, f, s));
+                        AppendLog($"插件 {ext.Spec.name} 就绪", "OK");
+                    }
                 }
             }
             catch (Exception ex)

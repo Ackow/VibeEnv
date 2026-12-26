@@ -172,21 +172,23 @@ struct QuickStartView: View {
                     }
                 }
 
-                let extInstalled = appState.extensionStatuses.filter(\.installed).count
-                let extTotal = appState.extensionStatuses.count
-                let extNames = appState.extensionStatuses.map { "\($0.installed ? "✓" : "○") \($0.spec.name)" }.joined(separator: "   ")
-                quickRow(
-                    icon: .dbcode,
-                    title: "Trae CN 插件",
-                    subtitle: extNames.isEmpty ? "检测中" : extNames,
-                    ready: extTotal > 0 && extInstalled == extTotal,
-                    statusOverride: extTotal > 0 ? (extInstalled == extTotal ? "✓ 已装 \(extInstalled)/\(extTotal)" : "缺 \(extTotal - extInstalled) 项") : nil,
-                    actionTitle: extInstalled == extTotal ? "管理" : "安装"
-                ) {
-                    if extInstalled == extTotal {
-                        appState.selectedSection = .softwarePlugins
-                    } else {
-                        appState.installAllRequiredExtensions()
+                if !appState.config.traeExtensions.isEmpty {
+                    let extInstalled = appState.extensionStatuses.filter(\.installed).count
+                    let extTotal = appState.extensionStatuses.count
+                    let extNames = appState.extensionStatuses.map { "\($0.installed ? "✓" : "○") \($0.spec.name)" }.joined(separator: "   ")
+                    quickRow(
+                        icon: .dbcode,
+                        title: "Trae CN 插件",
+                        subtitle: extNames.isEmpty ? "检测中" : extNames,
+                        ready: extTotal > 0 && extInstalled == extTotal,
+                        statusOverride: extTotal > 0 ? (extInstalled == extTotal ? "✓ 已装 \(extInstalled)/\(extTotal)" : "缺 \(extTotal - extInstalled) 项") : nil,
+                        actionTitle: extInstalled == extTotal ? "管理" : "安装"
+                    ) {
+                        if extInstalled == extTotal {
+                            appState.selectedSection = .softwarePlugins
+                        } else {
+                            appState.installAllRequiredExtensions()
+                        }
                     }
                 }
 

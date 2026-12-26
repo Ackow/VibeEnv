@@ -119,7 +119,7 @@ struct CuratedNodeVersion: Codable, Identifiable, Hashable {
 enum SidebarSection: String, CaseIterable, Identifiable {
     case quickStart = "一键开课"
     case versionManager = "环境版本"
-    case softwarePlugins = "软件插件"
+    case softwarePlugins = "软件管理"
     case settings = "镜像设置"
 
     var id: String { rawValue }

@@ -35,7 +35,7 @@
                 <StackPanel>
                     <RadioButton x:Name="NavQuickStart" Content="⚡  一键开课" Style="{StaticResource SidebarNavRadioStyle}" IsChecked="True" Checked="OnNavChanged"/>
                     <RadioButton x:Name="NavVersionManager" Content="📦  环境版本" Style="{StaticResource SidebarNavRadioStyle}" Checked="OnNavChanged"/>
-                    <RadioButton x:Name="NavSoftwarePlugins" Content="🧩  软件插件" Style="{StaticResource SidebarNavRadioStyle}" Checked="OnNavChanged"/>
+                    <RadioButton x:Name="NavSoftwarePlugins" Content="🧩  软件管理" Style="{StaticResource SidebarNavRadioStyle}" Checked="OnNavChanged"/>
                     <RadioButton x:Name="NavSettings" Content="⚙️  镜像设置" Style="{StaticResource SidebarNavRadioStyle}" Checked="OnNavChanged"/>
                 </StackPanel>
             </DockPanel>
@@ -233,8 +233,8 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Trae CN 插件 -->
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
+                        <!-- Trae CN 插件（仅当配置了插件列表时显示） -->
+                        <Border x:Name="ExtensionsCard" Visibility="Collapsed" Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
                             <StackPanel>
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
