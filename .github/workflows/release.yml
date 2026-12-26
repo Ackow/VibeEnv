@@ -254,13 +254,17 @@ jobs:
             release-artifacts/tuantuan-prompt-sheet.html
 
       - name: Sync repo and publish Gitee Release
-        if: ${{ secrets.GITEE_TOKEN != '' && secrets.GITEE_REPO != '' }}
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           GITEE_REPO: ${{ secrets.GITEE_REPO }}
           TAG: ${{ needs.prepare.outputs.tag }}
           NOTES: ${{ needs.prepare.outputs.notes }}
         run: |
+          if [[ -z "${GITEE_TOKEN}" || -z "${GITEE_REPO}" ]]; then
+            echo "未配置 GITEE_TOKEN 或 GITEE_REPO，跳过 Gitee 同步与发布。"
+            exit 0
+          fi
+
           # 1. 推送代码与标签到 Gitee（国内客户端读取 latest.json 与 Release 的主阵地）
           git push --force "https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git" main:main
           git push --force "https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git" "refs/tags/${TAG}:refs/tags/${TAG}" || true
