@@ -30,7 +30,7 @@ struct QuickStartView: View {
         NativeCard {
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Vibe Coding · 2 天课程")
+                    Text("Vibe Coding 课程")
                         .font(.system(size: 20, weight: .bold))
                     Text("\(appState.systemSummary.macOSVersion) · \(appState.systemSummary.architecture == "arm64" ? "Apple Silicon" : "Intel")")
                         .font(.system(size: 13))

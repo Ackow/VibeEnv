@@ -11,7 +11,7 @@ namespace VibeEnvStudio.Models
         public string appName { get; set; } = "VibeEnv";
         public string appVersion { get; set; } = "1.0.0";
         public string resourcesVersion { get; set; } = "2026.12.26";
-        public string courseTitle { get; set; } = "团团笔记 · 2 天课程";
+        public string courseTitle { get; set; } = "团团笔记课程";
         public string recommendedPython { get; set; } = "3.12.9";
         public string recommendedNode { get; set; } = "v22.14.0";
         public UpdateConfig? update { get; set; }

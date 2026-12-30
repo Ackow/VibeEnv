@@ -1076,7 +1076,7 @@ namespace VibeEnvStudio
         private async void OnDeployCourseClick(object sender, RoutedEventArgs e)
         {
             if (_isBusy) return;
-            SetBusy(true, "部署 2 天课程包", "释放内置团团笔记初始包...");
+            SetBusy(true, "部署课程包", "释放内置团团笔记初始包...");
             try
             {
                 var studentDir = await CourseDeployer.Shared.DeployStudentPackAsync(
@@ -1084,7 +1084,7 @@ namespace VibeEnvStudio
                     ChkLiquidGlass.IsChecked == true,
                     ChkInstallDeps.IsChecked == true,
                     _summary.ActivePythonPath,
-                    detail => SetBusy(true, "部署 2 天课程包", detail));
+                    detail => SetBusy(true, "部署课程包", detail));
                 _courseDeployed = true;
                 AppendLog($"课程资源释放成功：{studentDir}", "OK");
                 MessageBox.Show($"已释放到：{_courseDir}\n点击「Trae CN 打开」即可上课！", "部署成功", MessageBoxButton.OK, MessageBoxImage.Information);

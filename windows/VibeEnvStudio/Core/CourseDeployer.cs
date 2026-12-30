@@ -26,7 +26,7 @@ namespace VibeEnvStudio.Core
             Action<string> onStatus)
         {
             Directory.CreateDirectory(targetDir);
-            onStatus("正在释放内置「团团笔记」2 天课程初始包...");
+            onStatus("正在释放内置「团团笔记」课程初始包...");
 
             await Task.Run(() =>
             {

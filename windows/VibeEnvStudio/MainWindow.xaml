@@ -80,7 +80,7 @@
 
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Vibe Coding · 2 天课程" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Vibe Coding 课程" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                         <TextBlock x:Name="QuickSystemInfoText" Text="Windows · x64" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </StackPanel>

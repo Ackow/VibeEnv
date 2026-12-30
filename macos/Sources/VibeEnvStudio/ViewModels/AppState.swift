@@ -31,7 +31,7 @@ final class AppState: ObservableObject {
     @Published var isTestingLatency = false
     @Published var cacheSizeText: String = "0 KB"
 
-    // 2 天课程资源部署配置
+    // 课程资源部署配置
     @Published var courseTargetPath: String = CourseDeployer.defaultCourseDirectory.path
     @Published var preinstallLiquidGlass: Bool = true
     @Published var installCourseDepsGlobally: Bool = true
@@ -480,7 +480,7 @@ final class AppState: ObservableObject {
     func runOneClickCourseSetup() {
         guard !isBusy else { return }
         Task {
-            appendLog("开始执行「2天课程一键补齐缺失项」...")
+            appendLog("开始执行「课程一键补齐缺失项」...")
             // 1. 若无全机 Python，自动装课程推荐版
             if systemSummary.activePythonVersion == nil,
                let recPy = remotePythons.first(where: { $0.version == config.recommendedPython }) ?? remotePythons.first {
@@ -602,11 +602,11 @@ final class AppState: ObservableObject {
         }
     }
 
-    // MARK: - 2 天课程资源部署
+    // MARK: - 课程资源部署
 
     func chooseCourseDirectory() {
         let panel = NSOpenPanel()
-        panel.title = "选择 2 天课程资源的存放目录"
+        panel.title = "选择课程资源的存放目录"
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
@@ -620,7 +620,7 @@ final class AppState: ObservableObject {
         guard !isBusy else { return }
         let targetURL = URL(fileURLWithPath: courseTargetPath, isDirectory: true)
         Task {
-            activeTask = ActiveTaskProgress(title: "部署 2 天课程资源", detail: "释放内置团团笔记初始包...", fraction: nil)
+            activeTask = ActiveTaskProgress(title: "部署课程资源", detail: "释放内置团团笔记初始包...", fraction: nil)
             do {
                 let studentDir = try await CourseDeployer.shared.deployStudentPack(
                     to: targetURL,
@@ -629,7 +629,7 @@ final class AppState: ObservableObject {
                     activePythonPath: systemSummary.activePythonPath
                 ) { detail in
                     Task { @MainActor in
-                        self.activeTask = ActiveTaskProgress(title: "部署 2 天课程资源", detail: detail, fraction: nil)
+                        self.activeTask = ActiveTaskProgress(title: "部署课程资源", detail: detail, fraction: nil)
                     }
                 }
                 courseDeployed = true

@@ -26,7 +26,7 @@ final class CourseDeployer {
             .appendingPathComponent("Desktop/VibeCoding-团团笔记", isDirectory: true)
     }
 
-    /// 释放内置的 2 天学员初始包（01-starter + 提示词练习单 + 1.5 天改造指南 + liquid-glass skill）
+    /// 释放内置的学员初始包（01-starter + 提示词练习单 + 改造指南 + liquid-glass skill）
     func deployStudentPack(
         to targetDir: URL,
         preinstallLiquidGlassSkill: Bool,
@@ -41,7 +41,7 @@ final class CourseDeployer {
         let fm = FileManager.default
         try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
 
-        onStatus("正在释放内置「团团笔记」2 天课程初始包...")
+        onStatus("正在释放内置「团团笔记」课程初始包...")
         let unzip = await ShellRunner.run("/usr/bin/unzip", arguments: ["-oq", zipURL.path, "-d", targetDir.path])
         guard unzip.isSuccess else {
             throw CourseDeployError.unzipFailed(unzip.combinedOutput)
